@@ -68,7 +68,7 @@ export default function KioskPage() {
           <div
             className={`grid grid-cols-1 ${qrAvailable && "md:grid-cols-2 "} gap-8 items-center`}
           >
-            {qrAvailable && <WifiQr className="w-full sm:h-80 md:h-96 " />}
+            {qrAvailable && <WifiQr className="w-full h-60 sm:h-80 md:h-96" />}
             <div className={`text-center ${qrAvailable && "md:text-left"}`}>
               <h2 className="font-medium mb-4 text-3xl sm:text-4xl md:text-5xl">
                 Voucher Code
