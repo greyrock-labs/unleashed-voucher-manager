@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2] - 2026-11-30
+
+### Bug Fixes
+
+- **frontend:** Keep the kiosk QR code full size on narrow screens (#25)
+
 ## [1.0.1] - 2026-11-21
 
 ### Bug Fixes
