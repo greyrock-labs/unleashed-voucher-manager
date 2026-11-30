@@ -16,6 +16,21 @@
       matchStrings: ["cargo install --locked (?<depName>cargo-zigbuild)@(?<currentValue>[0-9.]+)"],
       datasourceTemplate: "crate",
     },
+    // The image builds from rust:<version>-alpine, so the toolchain only moves
+    // to versions that image exists for. mise's own rust source lists every
+    // release, including point releases Docker never publishes.
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.mise/config\\.toml$/", "/^\\.mise/mise\\.lock$/"],
+      matchStrings: [
+        'rust = \\{ version = "(?<currentValue>[^"]+)"',
+        '\\[\\[tools\\.rust\\]\\]\\nversion = "(?<currentValue>[^"]+)"',
+        'backend = "core:rust"\\nspecifiers = \\["(?<currentValue>[^"]+)"\\]',
+      ],
+      depNameTemplate: "rust",
+      datasourceTemplate: "docker",
+      extractVersionTemplate: "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$",
+    },
   ],
   // Commit types decide releases (see cliff.toml): fix releases a patch, chore
   // releases nothing. These rules come after the shared preset's, so they win
@@ -42,9 +57,16 @@
       semanticCommitScope: "deps",
     },
     {
-      description: "The Rust toolchain builds the binary and Node runs the frontend, so they release a patch",
+      description: "Rust is tracked from its Docker image by the custom manager above",
       matchManagers: ["mise"],
+      matchDepNames: ["rust"],
+      enabled: false,
+    },
+    {
+      description: "The Rust toolchain builds the binary and Node runs the frontend, so they release a patch",
+      matchManagers: ["mise", "custom.regex"],
       matchDepNames: ["rust", "node"],
+      commitMessageTopic: "tool {{depName}}",
       semanticCommitType: "fix",
       semanticCommitScope: "deps",
     },
