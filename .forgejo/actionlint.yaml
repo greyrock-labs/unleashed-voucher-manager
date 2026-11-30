@@ -1,4 +1,6 @@
 ---
+# Same checks as actionlint; jactionlint's default profile adds policy rules.
+profile: correctness
 self-hosted-runner:
   labels:
     - docker

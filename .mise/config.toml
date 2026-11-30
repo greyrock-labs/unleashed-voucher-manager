@@ -2,7 +2,7 @@
 # the same build, test, lint, and image commands used by CI.
 
 [tools]
-actionlint = "1.7.12"
+jactionlint = "2.7.0"
 cosign = "3.1.6"
 git-cliff = "2.14.2"
 rust = { version = "1.100.0", components = "clippy,rustfmt" }
@@ -53,7 +53,7 @@ run = [
 
 [tasks.actionlint]
 description = "Lint the Forgejo workflows"
-run = "actionlint -config-file .forgejo/actionlint.yaml .forgejo/workflows/*.yaml"
+run = "jactionlint --config-file .forgejo/actionlint.yaml .forgejo/workflows/*.yaml"
 
 [tasks.release-scripts-test]
 description = "Test the release version and changelog scripts"
