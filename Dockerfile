@@ -1,8 +1,10 @@
 # syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom
 
 # Versions come only from .mise/config.toml, so they cannot drift: CI passes
 # them as build arguments, and locally `mise run docker-build` does. There are
-# deliberately no defaults; a build without them fails at the first FROM.
+# deliberately no defaults; a build without them fails at the first FROM, which
+# is why the InvalidDefaultArgInFrom check is skipped above.
 ARG RUST_VERSION
 ARG NODE_VERSION
 
@@ -23,16 +25,20 @@ RUN apk add --no-cache musl-dev zig \
 WORKDIR /app
 
 # Build the dependencies first so they are cached between source changes.
+# The placeholder sources use none of them, so this step alone allows Cargo's
+# unused_dependencies lint; the real Cargo.toml is copied back below.
 COPY ./backend/Cargo.toml ./backend/Cargo.lock ./
 RUN case "$TARGETARCH" in \
       amd64) echo x86_64-unknown-linux-musl ;; \
       arm64) echo aarch64-unknown-linux-musl ;; \
       *) echo "unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac > /target \
+  && printf '\n[lints.cargo]\nunused_dependencies = "allow"\n' >> Cargo.toml \
   && mkdir src && echo "fn main() {}" > src/main.rs && touch src/lib.rs \
   && cargo zigbuild --locked --release --target "$(cat /target)" \
   && rm -rf src
 
+COPY ./backend/Cargo.toml ./
 COPY ./backend/src ./src
 RUN touch src/main.rs src/lib.rs \
   && cargo zigbuild --locked --release --target "$(cat /target)" \
