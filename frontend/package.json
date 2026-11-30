@@ -2,6 +2,7 @@
   "name": "unleashed-voucher-manager",
   "version": "0.0.0-git",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
