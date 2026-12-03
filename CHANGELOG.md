@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3] - 2026-12-02
+
+### Bug Fixes
+
+- **deps:** Update tool rust (1.100.0 ➔ 1.100.1) (#28)
+- **deps:** Update tool node (26.13.1 ➔ v26.14.0) (#29)
+- **deps:** Update dependency next (16.4.6 ➔ 16.5.0) (#32)
+
 ## [1.0.2] - 2026-11-30
 
 ### Bug Fixes
