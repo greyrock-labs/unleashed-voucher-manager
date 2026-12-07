@@ -7,7 +7,7 @@ cosign = "3.1.6"
 git-cliff = "2.14.2"
 rust = { version = "1.100.1", components = "clippy,rustfmt" }
 node = "26.14.0"
-lefthook = "2.3.1"
+lefthook = "2.3.2"
 oxfmt = "0.79.0"
 
 [tasks.build]
