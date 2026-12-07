@@ -2,7 +2,7 @@
 # the same build, test, lint, and image commands used by CI.
 
 [tools]
-jactionlint = "2.7.0"
+jactionlint = "2.7.1"
 cosign = "3.1.6"
 git-cliff = "2.14.2"
 rust = { version = "1.100.1", components = "clippy,rustfmt" }
