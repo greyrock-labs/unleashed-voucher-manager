@@ -70,5 +70,11 @@
       semanticCommitType: "fix",
       semanticCommitScope: "deps",
     },
+    {
+      description: "jactionlint tags its releases with a v prefix that mise versions don't have",
+      matchManagers: ["mise"],
+      matchDepNames: ["jactionlint"],
+      extractVersion: "^v(?<version>.+)$",
+    },
   ],
 }
