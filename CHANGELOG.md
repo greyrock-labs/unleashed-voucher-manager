@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.4] - 2026-12-08
+
+### Bug Fixes
+
+- **deps:** Update Rust crate serde_json (1.0.154 ➔ 1.0.155) (#35)
+- **deps:** Update Rust crate serde_json (1.0.155 ➔ 1.0.156) (#37)
+- **deps:** Update Rust crate serde_json (1.0.156 ➔ 1.0.157) (#38)
+- **deps:** Update dependency next (16.5.0 ➔ 16.5.1) (#41)
+
 ## [1.0.3] - 2026-12-02
 
 ### Bug Fixes
