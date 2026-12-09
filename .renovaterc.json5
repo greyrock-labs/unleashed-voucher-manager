@@ -31,6 +31,20 @@
       datasourceTemplate: "docker",
       extractVersionTemplate: "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$",
     },
+    // The same for Node: the image builds from node:<version>-alpine, which
+    // Docker publishes some hours after the release that mise sees first.
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.mise/config\\.toml$/", "/^\\.mise/mise\\.lock$/"],
+      matchStrings: [
+        'node = "(?<currentValue>[^"]+)"',
+        '\\[\\[tools\\.node\\]\\]\\nversion = "(?<currentValue>[^"]+)"',
+        'backend = "core:node"\\nspecifiers = \\["(?<currentValue>[^"]+)"\\]',
+      ],
+      depNameTemplate: "node",
+      datasourceTemplate: "docker",
+      extractVersionTemplate: "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$",
+    },
   ],
   // Commit types decide releases (see cliff.toml): fix releases a patch, chore
   // releases nothing. These rules come after the shared preset's, so they win
@@ -57,9 +71,9 @@
       semanticCommitScope: "deps",
     },
     {
-      description: "Rust is tracked from its Docker image by the custom manager above",
+      description: "Rust and Node are tracked from their Docker images by the custom managers above",
       matchManagers: ["mise"],
-      matchDepNames: ["rust"],
+      matchDepNames: ["rust", "node"],
       enabled: false,
     },
     {
