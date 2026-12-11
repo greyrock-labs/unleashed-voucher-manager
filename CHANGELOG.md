@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.5] - 2026-12-11
+
+### Bug Fixes
+
+- **deps:** Update Rust crate serde (1.0.229 ➔ 1.0.230) (#45)
+- **deps:** Update Rust crate chrono (0.4.45 ➔ 0.4.46) (#50)
+- **deps:** Update Rust crate roxmltree (0.21.2 ➔ 0.21.3) (#51)
+- **deps:** Update Rust crate tokio (1.54.1 ➔ 1.54.2) (#52)
+
 ## [1.0.4] - 2026-12-08
 
 ### Bug Fixes
