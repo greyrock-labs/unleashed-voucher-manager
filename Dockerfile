@@ -19,7 +19,7 @@ FROM --platform=$BUILDPLATFORM rust:${RUST_VERSION}-alpine AS rust-builder
 ARG TARGETARCH
 
 RUN apk add --no-cache musl-dev zig \
-  && cargo install --locked cargo-zigbuild@0.24.1 \
+  && cargo install --locked cargo-zigbuild@0.25.0 \
   && rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 
 WORKDIR /app
