@@ -1,0 +1,57 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Renovate lock
+
+# Renovate bumps Node and Rust by rewriting the version in .mise/config.toml
+# and .mise/mise.lock, but cannot regenerate the checksums and URLs in the lock
+# file. This workflow runs `mise lock` on Renovate's branches and commits the
+# result with the release bot's identity, which .renovaterc.json5 lists in
+# gitIgnoredAuthors so Renovate still treats the branch as its own.
+on:
+  push:
+    branches:
+      - renovate-*
+    paths:
+      - .mise/config.toml
+      - .mise/mise.lock
+
+concurrency:
+  group: ${{ forgejo.ref }}-${{ forgejo.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  lock:
+    name: lock
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.RELEASE_BOT_TOKEN }}
+
+      # mise lock reads the tool versions; it installs nothing.
+      - name: Install mise
+        uses: https://github.com/jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: false
+
+      - name: Regenerate the lock file
+        run: mise lock
+
+      # A lock file that already matches changes nothing, so the commit below
+      # is made once and does not trigger this workflow again.
+      - name: Commit the lock file
+        env:
+          FORGEJO_SERVER_URL: ${{ forgejo.server_url }}
+          RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          BRANCH: ${{ forgejo.ref_name }}
+        run: |
+          if git diff --quiet -- .mise/mise.lock; then
+            echo "The lock file is up to date."
+            exit 0
+          fi
+          bot="$(curl -fsS -H "Authorization: token $RELEASE_BOT_TOKEN" "$FORGEJO_SERVER_URL/api/v1/user")"
+          git config user.name "$(jq -r .login <<<"$bot")"
+          git config user.email "$(jq -r .email <<<"$bot")"
+          git commit -m "chore(mise): regenerate mise.lock" -- .mise/mise.lock
+          git push origin "HEAD:refs/heads/$BRANCH"

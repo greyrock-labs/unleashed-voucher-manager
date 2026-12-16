@@ -4,6 +4,10 @@
   // Keep package-lock.json in step with package.json and refresh it weekly.
   lockFileMaintenance: { enabled: true },
   postUpdateOptions: ["npmDedupe"],
+  // The Renovate lock workflow commits the regenerated .mise/mise.lock on
+  // Renovate's branches; without this Renovate would treat them as edited and
+  // stop updating them.
+  gitIgnoredAuthors: ["keymaker@greyrock.io"],
   // Forgejo workflows use the GitHub Actions syntax.
   "github-actions": {
     managerFilePatterns: ["/^\\.forgejo/workflows/.+\\.ya?ml$/"],
@@ -83,13 +87,6 @@
       commitMessageTopic: "tool {{depName}}",
       semanticCommitType: "fix",
       semanticCommitScope: "deps",
-      // The regex managers only rewrite version strings, so the lock file would
-      // keep the old checksums and URLs. mise regenerates them.
-      postUpgradeTasks: {
-        commands: ["mise lock"],
-        fileFilters: [".mise/mise.lock"],
-        executionMode: "branch",
-      },
     },
     {
       description: "jactionlint tags its releases with a v prefix that mise versions don't have",

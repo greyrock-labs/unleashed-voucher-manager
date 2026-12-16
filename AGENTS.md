@@ -140,9 +140,11 @@ first tag, the first release is its `initial_tag`, `v1.0.0`):
 | `chore:`, `ci:`, `docs:`, `test:`, `build:`, `refactor:`, `style:` | none    |
 
 Node and Rust updates come from a regex manager that only rewrites version
-strings, so a `postUpgradeTasks` entry runs `mise lock` to regenerate the
-checksums and URLs in `.mise/mise.lock`. The Renovate runner needs `mise` and
-must allow that command; without it the PR's lock file is stale and CI fails.
+strings, so the lock file would keep the old checksums and URLs. The "Renovate
+lock" workflow (`.forgejo/workflows/renovate-lock.yaml`) runs `mise lock` on
+`renovate-*` branches and commits `.mise/mise.lock` as the release bot, whose
+email is in `gitIgnoredAuthors` so Renovate keeps updating the branch. The
+Renovate runner needs no extra commands or tools.
 
 Renovate extends the shared preset but overrides its commit types in
 `.renovaterc.json5`. Frontend runtime dependencies, backend crates and the
