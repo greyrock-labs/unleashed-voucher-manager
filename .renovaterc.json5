@@ -83,6 +83,13 @@
       commitMessageTopic: "tool {{depName}}",
       semanticCommitType: "fix",
       semanticCommitScope: "deps",
+      // The regex managers only rewrite version strings, so the lock file would
+      // keep the old checksums and URLs. mise regenerates them.
+      postUpgradeTasks: {
+        commands: ["mise lock"],
+        fileFilters: [".mise/mise.lock"],
+        executionMode: "branch",
+      },
     },
     {
       description: "jactionlint tags its releases with a v prefix that mise versions don't have",

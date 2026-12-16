@@ -134,6 +134,11 @@ first tag, the first release is its `initial_tag`, `v1.0.0`):
 | `fix:`, `perf:`, `fix(deps):`                                      | patch   |
 | `chore:`, `ci:`, `docs:`, `test:`, `build:`, `refactor:`, `style:` | none    |
 
+Node and Rust updates come from a regex manager that only rewrites version
+strings, so a `postUpgradeTasks` entry runs `mise lock` to regenerate the
+checksums and URLs in `.mise/mise.lock`. The Renovate runner needs `mise` and
+must allow that command; without it the PR's lock file is stale and CI fails.
+
 Renovate extends the shared preset but overrides its commit types in
 `.renovaterc.json5`. Frontend runtime dependencies, backend crates and the
 Rust and Node toolchains are `fix(deps)`, which releases a patch. Everything
