@@ -24,25 +24,57 @@ jobs:
         with:
           persist-credentials: false
 
+      # "Test / test" is a required check, so the job always runs and reports
+      # success; pull requests that change nothing the tests or the build read
+      # skip the steps below. Pushes to main always run them.
+      - name: Check for code changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ forgejo.event_name }}
+          BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
+        run: |
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          changed="$(git diff --name-only "$BASE_SHA" HEAD)"
+          echo "$changed"
+          # The code and its dependencies, the tool versions, the release
+          # scripts and their config, and this workflow.
+          if grep -qE '^(backend/|frontend/|scripts/|\.mise/|\.forgejo/scripts/|cliff\.toml$|\.forgejo/workflows/test\.yaml$)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No file the tests or the build read changed: skipping them."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install tools
+        if: steps.changes.outputs.run == 'true'
         uses: https://github.com/jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - name: Install frontend dependencies
+        if: steps.changes.outputs.run == 'true'
         run: mise run frontend-install
 
       - name: Check Rust formatting
+        if: steps.changes.outputs.run == 'true'
         run: mise run fmt-check
 
       - name: Lint
+        if: steps.changes.outputs.run == 'true'
         run: mise run lint
 
       - name: Test
+        if: steps.changes.outputs.run == 'true'
         run: mise run test
 
       - name: Build frontend
+        if: steps.changes.outputs.run == 'true'
         run: mise run frontend-build
 
       - name: Test release scripts
+        if: steps.changes.outputs.run == 'true'
         run: mise run release-scripts-test
 
   image:

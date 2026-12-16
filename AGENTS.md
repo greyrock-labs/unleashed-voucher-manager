@@ -128,11 +128,14 @@ The controller serves real guests, so:
   write it; pull requests only read it, so one that changes a lockfile cannot
   evict `main`'s layers. Runs without the secret build without it, and a
   failed cache upload never fails the build.
-- The image job always runs, because `Test / image` is a required check, but
-  pull requests that change none of `backend/`, `frontend/`, `scripts/`,
-  `.mise/`, the Dockerfile, `.dockerignore` or `test.yaml` skip its build steps
-  and still report success. Pushes to `main` always build. A workflow-level
-  path filter would leave the required check pending, so do not use one.
+- The test and image jobs always run, because `Test / test` and `Test / image`
+  are required checks, but pull requests that change none of the files a job
+  reads skip its steps and still report success (documentation-only changes
+  skip both). The test job reads `backend/`, `frontend/`, `scripts/`, `.mise/`,
+  `.forgejo/scripts/`, `cliff.toml` and `test.yaml`; the image job reads
+  `backend/`, `frontend/`, `scripts/`, `.mise/`, the Dockerfile, `.dockerignore`
+  and `test.yaml`. Pushes to `main` always run both. A workflow-level path
+  filter would leave a required check pending, so do not use one.
 
 Versions come from conventional commits (git-cliff, `cliff.toml`; before the
 first tag, the first release is its `initial_tag`, `v1.0.0`):
