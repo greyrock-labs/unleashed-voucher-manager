@@ -111,8 +111,13 @@ The controller serves real guests, so:
   its body. An open release PR stays open and is refreshed on every push; only
   a person closes it. Running the workflow by hand (`workflow_dispatch`) opens
   one for at least a patch even when nothing releasable is pending.
-- Merging that PR is the decision to release, and the maintainer makes it: do
-  not merge a release PR unless explicitly told to.
+- Merging that PR is the decision to release. The maintainer can merge it at
+  any time; agents do not merge a release PR unless explicitly told to. Left
+  alone, `.forgejo/workflows/auto-release.yaml` ("Auto release") merges it
+  once it has been open 24 hours with green checks, so updates
+  such as a Node security release reach an image without waiting for a person.
+  Label the PR `hold` or close it to stop that; `release-ready.sh` makes the
+  decision and has tests.
   `.forgejo/workflows/release.yaml` ("Publish release") runs only when
   `CHANGELOG.md` changes on `main`, or by hand to retry a failed release. It
   sees an untagged version at the top of `CHANGELOG.md`, runs the tests, builds
