@@ -83,16 +83,21 @@ The controller serves real guests, so:
   Conventional Commits. `main` is protected: never push to it, whatever the
   size of the change.
 - Do what was asked and stop. A question gets an answer, not the action.
-- Merge a pull request once CI passes only when the owner approved that change;
-  say so when you do. Ask first when the PR goes beyond what was approved, a
-  check or review flags a problem, or it could publish or break a deployment.
-  Never merge past a failing or pending check.
+- Ask only what blocks the very next step. Decide anything else yourself, from
+  this file, the repository or a measurement, and say what you chose.
+- When the owner approved the change, merge its pull request once CI passes and
+  report the merge; do not ask again. Ask before merging only when the PR goes
+  beyond what was approved, CI or review flags a problem, the change could
+  publish an image or break a deployment, or the PR is a release or a Renovate
+  update the owner did not request. Never merge past a failing or pending
+  check, and never use a force or admin merge.
 - Keep separate substantive changes in separate pull requests. Amend and
   force-push your own unmerged branch rather than adding fixup commits.
 - Before pushing, `git status` must be clean: local checks read the working
   tree and pass even when a new file was never committed.
-- Agents do not merge, relabel or push to an open Renovate pull request unless
-  the owner says to for that PR.
+- Renovate pull requests are merged only when the owner picks them, and agents
+  do not relabel or push to them. Asking Renovate to rebase one (its checkbox)
+  is allowed without asking: do it when a merged change should reach the PR.
 - Releases go through a release pull request, never through hand-made tags.
   Never create, push or move a `v*` tag by hand.
 
@@ -142,7 +147,8 @@ first tag, the first release is its `initial_tag`, `v1.0.0`):
 Node and Rust updates come from a regex manager that only rewrites version
 strings, so the lock file would keep the old checksums and URLs. The "Renovate
 lock" workflow (`.forgejo/workflows/renovate-lock.yaml`) runs `mise lock` on
-`renovate-*` branches and commits `.mise/mise.lock` as the release bot, whose
+pull requests from `renovate-*` branches (a push trigger never fired for them)
+and commits `.mise/mise.lock` as the release bot, whose
 email is in `gitIgnoredAuthors` so Renovate keeps updating the branch. The
 Renovate runner needs no extra commands or tools.
 

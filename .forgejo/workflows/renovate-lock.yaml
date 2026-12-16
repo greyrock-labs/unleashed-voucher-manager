@@ -4,13 +4,11 @@ name: Renovate lock
 
 # Renovate bumps Node and Rust by rewriting the version in .mise/config.toml
 # and .mise/mise.lock, but cannot regenerate the checksums and URLs in the lock
-# file. This workflow runs `mise lock` on Renovate's branches and commits the
+# file. This workflow runs `mise lock` on Renovate's pull requests and commits the
 # result with the release bot's identity, which .renovaterc.json5 lists in
 # gitIgnoredAuthors so Renovate still treats the branch as its own.
 on:
-  push:
-    branches:
-      - renovate-*
+  pull_request:
     paths:
       - .mise/config.toml
       - .mise/mise.lock
@@ -22,11 +20,13 @@ concurrency:
 jobs:
   lock:
     name: lock
+    if: startsWith(forgejo.head_ref, 'renovate-')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ forgejo.head_ref }}
           token: ${{ secrets.RELEASE_BOT_TOKEN }}
 
       # mise lock reads the tool versions; it installs nothing.
@@ -44,7 +44,7 @@ jobs:
         env:
           FORGEJO_SERVER_URL: ${{ forgejo.server_url }}
           RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
-          BRANCH: ${{ forgejo.ref_name }}
+          BRANCH: ${{ forgejo.head_ref }}
         run: |
           if git diff --quiet -- .mise/mise.lock; then
             echo "The lock file is up to date."
