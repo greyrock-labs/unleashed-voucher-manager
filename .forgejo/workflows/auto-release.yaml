@@ -10,6 +10,10 @@ on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      min_age_hours:
+        description: Hours the release pull request must have been open (0 releases a green one now)
+        default: "24"
 
 concurrency:
   group: auto-release
@@ -30,4 +34,5 @@ jobs:
           FORGEJO_SERVER_URL: ${{ forgejo.server_url }}
           FORGEJO_REPOSITORY: ${{ forgejo.repository }}
           RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          MIN_AGE_HOURS: ${{ inputs.min_age_hours || '24' }}
         run: .forgejo/scripts/auto-release.sh

@@ -116,8 +116,9 @@ The controller serves real guests, so:
   alone, `.forgejo/workflows/auto-release.yaml` ("Auto release") merges it
   once it has been open 24 hours with green checks, so updates
   such as a Node security release reach an image without waiting for a person.
-  Label the PR `hold` or close it to stop that; `release-ready.sh` makes the
-  decision and has tests.
+  Label the PR `hold` or close it to stop that. To release sooner, run the
+  workflow by hand with `min_age_hours` set to 0 (it still needs green checks).
+  `release-ready.sh` makes the decision and has tests.
   `.forgejo/workflows/release.yaml` ("Publish release") runs only when
   `CHANGELOG.md` changes on `main`, or by hand to retry a failed release. It
   sees an untagged version at the top of `CHANGELOG.md`, runs the tests, builds
