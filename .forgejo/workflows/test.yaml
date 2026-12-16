@@ -54,26 +54,57 @@ jobs:
         with:
           persist-credentials: false
 
+      # "Test / image" is a required check, so the job must always run and
+      # report success; a workflow-level path filter would leave it pending.
+      # Instead, pull requests that change nothing the image is built from skip
+      # the build steps below. Pushes to main always build, which also keeps the
+      # build cache current.
+      - name: Check for image changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ forgejo.event_name }}
+          BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
+        run: |
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          changed="$(git diff --name-only "$BASE_SHA" HEAD)"
+          echo "$changed"
+          # The build context (see .dockerignore), the build arguments (the
+          # tool versions in .mise) and this workflow.
+          if grep -qE '^(backend/|frontend/|scripts/|\.mise/|Dockerfile$|\.dockerignore$|\.forgejo/workflows/test\.yaml$)' <<< "$changed"; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No file the image is built from changed: skipping the image build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Only mise itself is needed to read the versions; the tools build inside
       # the image.
       - name: Install mise
+        if: steps.changes.outputs.build == 'true'
         uses: https://github.com/jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install: false
 
       - name: Read tool versions
+        if: steps.changes.outputs.build == 'true'
         id: versions
         run: |
           echo "rust=$(mise config get tools.rust.version)" >> "$GITHUB_OUTPUT"
           echo "node=$(mise config get tools.node)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
+        if: steps.changes.outputs.build == 'true'
         uses: https://github.com/docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # The build cache lives in the release bot's container registry on this
       # Forgejo, so dependency layers are reused between runs. Runs without the
       # secret (pull requests from forks) build without a cache.
       - name: Find build cache
+        if: steps.changes.outputs.build == 'true'
         id: cache
         env:
           RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
@@ -100,7 +131,7 @@ jobs:
 
       # Like the cache itself, a failed login must not fail the build.
       - name: Log in to the cache registry
-        if: steps.cache.outputs.ref != ''
+        if: steps.changes.outputs.build == 'true' && steps.cache.outputs.ref != ''
         continue-on-error: true
         uses: https://github.com/docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -109,6 +140,7 @@ jobs:
           password: ${{ secrets.RELEASE_BOT_TOKEN }}
 
       - name: Build image
+        if: steps.changes.outputs.build == 'true'
         uses: https://github.com/docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
