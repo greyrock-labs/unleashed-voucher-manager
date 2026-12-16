@@ -95,9 +95,10 @@ The controller serves real guests, so:
   force-push your own unmerged branch rather than adding fixup commits.
 - Before pushing, `git status` must be clean: local checks read the working
   tree and pass even when a new file was never committed.
-- Renovate pull requests are merged only when the owner picks them, and agents
-  do not relabel or push to them. Asking Renovate to rebase one (its checkbox)
-  is allowed without asking: do it when a merged change should reach the PR.
+- Renovate automerges its own pull requests once the checks pass, so agents do
+  not merge, relabel or push to them. Asking Renovate to rebase one (its
+  checkbox) is allowed without asking: do it when a merged change should reach
+  the PR. A Renovate PR that stays open has a failing check; fix its cause.
 - Releases go through a release pull request, never through hand-made tags.
   Never create, push or move a `v*` tag by hand.
 
