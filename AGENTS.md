@@ -79,9 +79,20 @@ The controller serves real guests, so:
 
 ## Workflow and releases
 
-- Commit to `main` as focused, signed, Conventional Commits; push low-risk
-  changes without asking, and ask before anything that publishes or could
-  break a deployment.
+- All changes reach `main` through a pull request, as focused, signed,
+  Conventional Commits. `main` is protected: never push to it, whatever the
+  size of the change.
+- Do what was asked and stop. A question gets an answer, not the action.
+- Merge a pull request once CI passes only when the owner approved that change;
+  say so when you do. Ask first when the PR goes beyond what was approved, a
+  check or review flags a problem, or it could publish or break a deployment.
+  Never merge past a failing or pending check.
+- Keep separate substantive changes in separate pull requests. Amend and
+  force-push your own unmerged branch rather than adding fixup commits.
+- Before pushing, `git status` must be clean: local checks read the working
+  tree and pass even when a new file was never committed.
+- Agents do not merge, relabel or push to an open Renovate pull request unless
+  the owner says to for that PR.
 - Releases go through a release pull request, never through hand-made tags.
   Never create, push or move a `v*` tag by hand.
 
