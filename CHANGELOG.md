@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.5] - 2026-12-16
+
+### Bug Fixes
+
+- **deps:** Update Rust crate serde (1.0.229 ➔ 1.0.230) (#45)
+- **deps:** Update Rust crate chrono (0.4.45 ➔ 0.4.46) (#50)
+- **deps:** Update Rust crate roxmltree (0.21.2 ➔ 0.21.3) (#51)
+- **deps:** Update Rust crate tokio (1.54.1 ➔ 1.54.2) (#52)
+- **deps:** Update tokio-tracing monorepo (#61)
+- **deps:** Update dependency next (16.5.1 ➔ 16.5.2) (#62)
+- **deps:** Update tool node (26.14.0 ➔ 26.15.0) (#53)
+
 ## [1.0.4] - 2026-12-08
 
 ### Bug Fixes
