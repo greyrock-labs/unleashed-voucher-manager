@@ -3,7 +3,7 @@
 
 [tools]
 jactionlint = "2.7.2"
-cosign = "3.1.6"
+cosign = "3.1.7"
 git-cliff = "2.14.2"
 rust = { version = "1.100.1", components = "clippy,rustfmt" }
 node = "26.15.0"
