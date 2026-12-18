@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.6] - 2026-12-17
+
+### Bug Fixes
+
+- **deps:** Update dependency next (16.5.2 ➔ 16.5.3) (#75)
+- **deps:** Update tool node (26.15.0 ➔ 26.15.1) (#79)
+
 ## [1.0.5] - 2026-12-16
 
 ### Bug Fixes
