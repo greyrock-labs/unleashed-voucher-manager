@@ -191,6 +191,8 @@ jobs:
           context: .
           push: false
           platforms: linux/amd64
+          # Nothing is pushed, so there is nothing to attest.
+          provenance: false
           cache-from: ${{ steps.cache.outputs.ref && format('type=registry,ref={0}', steps.cache.outputs.ref) || '' }}
           # Only pushes to main write the cache. Each export replaces the whole
           # ref, so a pull request that changes a lockfile would otherwise evict
