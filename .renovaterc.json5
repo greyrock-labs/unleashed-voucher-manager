@@ -101,6 +101,11 @@
       semanticCommitScope: "deps",
     },
     {
+      description: "Every mise tool update rewrites .mise/mise.lock, so separate pull requests conflict with each other; update the tools together. Major updates still get their own pull request.",
+      matchManagers: ["mise"],
+      groupName: "mise tools",
+    },
+    {
       description: "arbitre tags its releases with a v prefix that mise versions don't have",
       matchManagers: ["mise"],
       matchDepNames: ["arbitre"],
