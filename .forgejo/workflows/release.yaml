@@ -4,7 +4,8 @@ name: Publish release
 
 # Ships the version at the top of CHANGELOG.md once the release pull request
 # that added it is merged. Only that merge changes CHANGELOG.md, so ordinary
-# pushes don't start this workflow. Run it by hand to retry a failed release.
+# pushes don't start this workflow. Run it by hand to retry a failed release,
+# or with dry_run to test and build the top version without publishing anything.
 on:
   push:
     branches:
@@ -12,6 +13,11 @@ on:
     paths:
       - CHANGELOG.md
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Test and build the top version of CHANGELOG.md, even if it is already released, and publish nothing
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -32,6 +38,7 @@ jobs:
     outputs:
       version: ${{ steps.check.outputs.version }}
       release: ${{ steps.check.outputs.release }}
+      publish: ${{ steps.check.outputs.publish }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,17 +48,29 @@ jobs:
 
       - name: Check for an unreleased version
         id: check
+        env:
+          DRY_RUN: ${{ forgejo.event.inputs.dry_run }}
         run: |
           version="$(.forgejo/scripts/release-version.sh top)"
-          if .forgejo/scripts/release-version.sh pending; then
+          publish=true
+          case "${DRY_RUN,,}" in
+            true | 1 | yes | on) publish=false ;;
+          esac
+          if [[ "$publish" == false ]]; then
+            release=true
+            echo "Dry run of $version: nothing will be published."
+          elif .forgejo/scripts/release-version.sh pending; then
             release=true
             echo "Releasing $version."
           else
             release=false
             echo "Nothing to release."
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "release=$release" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$version"
+            echo "release=$release"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
 
   # Nothing is published unless the tests pass on the release commit.
   test:
@@ -159,6 +178,7 @@ jobs:
           password: ${{ secrets.RELEASE_BOT_TOKEN }}
 
       - name: Log in to GHCR
+        if: needs.check.outputs.publish == 'true'
         uses: https://github.com/docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -195,7 +215,7 @@ jobs:
           BUILDX_GIT_INFO: false
         with:
           context: .
-          push: true
+          push: ${{ needs.check.outputs.publish == 'true' }}
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -208,6 +228,7 @@ jobs:
             NODE_VERSION=${{ steps.versions.outputs.node }}
 
       - name: Sign the image
+        if: needs.check.outputs.publish == 'true'
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
@@ -217,6 +238,7 @@ jobs:
   publish:
     name: publish
     needs: [check, image]
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

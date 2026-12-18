@@ -120,7 +120,9 @@ The controller serves real guests, so:
   workflow by hand with `min_age_hours` set to 0 (it still needs green checks).
   `release-ready.sh` makes the decision and has tests.
   `.forgejo/workflows/release.yaml` ("Publish release") runs only when
-  `CHANGELOG.md` changes on `main`, or by hand to retry a failed release. It
+  `CHANGELOG.md` changes on `main`, or by hand to retry a failed release (with
+  `dry_run` it tests and builds the top version, even one already released,
+  and publishes, signs and tags nothing). It
   sees an untagged version at the top of `CHANGELOG.md`, runs the tests, builds
   `linux/amd64,linux/arm64`, pushes exactly `X.Y.Z` and `latest` to
   `ghcr.io/greyrock-labs/unleashed-voucher-manager`, signs the digest with
