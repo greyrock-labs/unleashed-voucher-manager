@@ -139,6 +139,8 @@ The controller serves real guests, so:
   `unleashed-voucher-manager-cache:release` (both platforms, so the arm64
   stages are built once, not on every release). Runs without the secret build
   without a cache, and a failed cache upload never fails the build.
+- `docs/ci-performance.md` holds the measured CI timings, how to measure them
+  and what to check after a release. Update it when a change moves them.
 - The test and image jobs always run, because `Test / test` and `Test / image`
   are required checks, but pull requests that change none of the files a job
   reads skip its steps and still report success (documentation-only changes
