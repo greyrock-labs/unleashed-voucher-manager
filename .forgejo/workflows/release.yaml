@@ -71,6 +71,14 @@ jobs:
           version: 2026.12.12 # renovate: depName=jdx/mise
           install_args: rust node git-cliff oxfmt
 
+      # Restores the build the Test workflow saved on main; this job never saves.
+      - name: Cache the Rust build
+        uses: https://github.com/Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: backend
+          shared-key: backend-checks
+          save-if: false
+
       - name: Install frontend dependencies
         run: mise run frontend-install
 
@@ -86,30 +94,9 @@ jobs:
       - name: Build frontend
         run: mise run frontend-build
 
-  versions:
-    name: versions
-    needs: check
-    if: needs.check.outputs.release == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      rust: ${{ steps.versions.outputs.rust }}
-      node: ${{ steps.versions.outputs.node }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # The tools build inside the image, so only their versions are needed.
-      - name: Read tool versions
-        id: versions
-        run: |
-          echo "rust=$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise/config.toml)" >> "$GITHUB_OUTPUT"
-          echo "node=$(sed -n 's/^node = "\([^"]*\)".*/\1/p' .mise/config.toml)" >> "$GITHUB_OUTPUT"
-
   image:
     name: image
-    needs: [check, test, versions]
+    needs: [check, test]
     runs-on: docker
     steps:
       - name: Checkout
@@ -123,8 +110,53 @@ jobs:
           version: 2026.12.12 # renovate: depName=jdx/mise
           install_args: cosign
 
+      # The tools build inside the image, so only their versions are needed.
+      - name: Read tool versions
+        id: versions
+        run: |
+          echo "rust=$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise/config.toml)" >> "$GITHUB_OUTPUT"
+          echo "node=$(sed -n 's/^node = "\([^"]*\)".*/\1/p' .mise/config.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: https://github.com/docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Reuse the layers the Test workflow cached on main (it is the only writer).
+      # A missing token, a failed lookup or a failed login builds without the
+      # cache: the cache must never block a release.
+      - name: Find build cache
+        id: cache
+        continue-on-error: true
+        env:
+          RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          FORGEJO_SERVER_URL: ${{ forgejo.server_url }}
+          FORGEJO_REPOSITORY: ${{ forgejo.repository }}
+        run: |
+          if [[ -z "$RELEASE_BOT_TOKEN" ]]; then
+            echo "No RELEASE_BOT_TOKEN: building without a cache."
+            exit 0
+          fi
+          api="$FORGEJO_SERVER_URL/api/v1"
+          auth="Authorization: token $RELEASE_BOT_TOKEN"
+          login="$(curl -fsS -H "$auth" "$api/user" | jq -r .login)"
+          # The runner may reach Forgejo by an internal plain-HTTP address,
+          # which Docker refuses as a registry. Use the public address.
+          html_url="$(curl -fsS -H "$auth" "$api/repos/$FORGEJO_REPOSITORY" | jq -r .html_url)"
+          host="${html_url#*://}"
+          host="${host%%/*}"
+          {
+            echo "registry=$host"
+            echo "username=$login"
+            echo "ref=$host/$login/unleashed-voucher-manager-cache:amd64"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to the cache registry
+        if: steps.cache.outputs.ref != ''
+        continue-on-error: true
+        uses: https://github.com/docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ steps.cache.outputs.registry }}
+          username: ${{ steps.cache.outputs.username }}
+          password: ${{ secrets.RELEASE_BOT_TOKEN }}
 
       - name: Log in to GHCR
         uses: https://github.com/docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -170,9 +202,10 @@ jobs:
           annotations: ${{ steps.meta.outputs.annotations }}
           sbom: true
           provenance: false
+          cache-from: ${{ steps.cache.outputs.ref && format('type=registry,ref={0}', steps.cache.outputs.ref) || '' }}
           build-args: |
-            RUST_VERSION=${{ needs.versions.outputs.rust }}
-            NODE_VERSION=${{ needs.versions.outputs.node }}
+            RUST_VERSION=${{ steps.versions.outputs.rust }}
+            NODE_VERSION=${{ steps.versions.outputs.node }}
 
       - name: Sign the image
         env:

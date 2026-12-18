@@ -132,8 +132,8 @@ The controller serves real guests, so:
 - The Test workflow's image build keeps a BuildKit cache in the release bot's
   container registry on Forgejo, as `unleashed-voucher-manager-cache:amd64`.
   It is a cache, not an image: never pull or deploy it. Only pushes to `main`
-  write it; pull requests only read it, so one that changes a lockfile cannot
-  evict `main`'s layers. Runs without the secret build without it, and a
+  write it; pull requests and the release build only read it, so one that
+  changes a lockfile cannot evict `main`'s layers. Runs without the secret build without it, and a
   failed cache upload never fails the build.
 - The test and image jobs always run, because `Test / test` and `Test / image`
   are required checks, but pull requests that change none of the files a job
