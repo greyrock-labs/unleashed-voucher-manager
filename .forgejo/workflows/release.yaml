@@ -100,17 +100,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install tools
-        uses: https://github.com/jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.12 # renovate: depName=jdx/mise
-          install: false
-
+      # The tools build inside the image, so only their versions are needed.
       - name: Read tool versions
         id: versions
         run: |
-          echo "rust=$(mise config get tools.rust.version)" >> "$GITHUB_OUTPUT"
-          echo "node=$(mise config get tools.node)" >> "$GITHUB_OUTPUT"
+          echo "rust=$(sed -n 's/^rust = { version = "\([^"]*\)".*/\1/p' .mise/config.toml)" >> "$GITHUB_OUTPUT"
+          echo "node=$(sed -n 's/^node = "\([^"]*\)".*/\1/p' .mise/config.toml)" >> "$GITHUB_OUTPUT"
 
   image:
     name: image
