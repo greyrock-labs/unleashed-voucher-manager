@@ -15,6 +15,14 @@ concurrency:
   group: release-pr
   cancel-in-progress: true
 
+# Each job installs only the tools it uses, and mise must not install the rest
+# behind its back (mise run installs missing tools, and the postinstall hook
+# runs lefthook): a tool that fails to install then fails only the jobs that
+# need it. oxfmt is an npm package, so it needs node installed with it.
+env:
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+  MISE_NO_HOOKS: "1"
+
 jobs:
   release-pr:
     name: release-pr
@@ -30,6 +38,7 @@ jobs:
         uses: https://github.com/jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.12 # renovate: depName=jdx/mise
+          install_args: node git-cliff oxfmt
 
       - name: Update the release pull request
         env:
