@@ -28,6 +28,8 @@ jobs:
 
       - name: Install tools
         uses: https://github.com/jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.12 # renovate: depName=jdx/mise
 
       - name: Update the release pull request
         env:

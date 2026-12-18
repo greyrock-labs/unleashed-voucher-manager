@@ -20,6 +20,18 @@
       matchStrings: ["cargo install --locked (?<depName>cargo-zigbuild)@(?<currentValue>[0-9.]+)"],
       datasourceTemplate: "crate",
     },
+    // The workflows pin the mise release that installs the toolchain, so a new
+    // mise release reaches CI only through a pull request. mise tags its
+    // releases with a v prefix.
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.forgejo/workflows/.+\\.ya?ml$/"],
+      matchStrings: [
+        "version: (?<currentValue>\\d{4}\\.\\d+\\.\\d+) # renovate: depName=(?<depName>\\S+)",
+      ],
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
     // The image builds from rust:<version>-alpine, so the toolchain only moves
     // to versions that image exists for. mise's own rust source lists every
     // release, including point releases Docker never publishes.
