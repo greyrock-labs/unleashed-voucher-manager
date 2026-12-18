@@ -1,5 +1,5 @@
 ---
-# Same checks as actionlint; jactionlint's default profile adds policy rules.
+# Same checks as actionlint; arbitre's default profile adds policy rules.
 profile: correctness
 self-hosted-runner:
   labels:
