@@ -30,7 +30,7 @@ jobs:
       - name: Install tools
         uses: https://github.com/jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.18 # renovate: depName=jdx/mise
+          version: 2026.12.19 # renovate: depName=jdx/mise
           install_args: arbitre
 
       - name: Run actionlint
@@ -48,7 +48,7 @@ jobs:
       - name: Install tools
         uses: https://github.com/jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.18 # renovate: depName=jdx/mise
+          version: 2026.12.19 # renovate: depName=jdx/mise
           install_args: node oxfmt
 
       - name: Check formatting
