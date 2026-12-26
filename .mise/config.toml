@@ -2,7 +2,7 @@
 # the same build, test, lint, and image commands used by CI.
 
 [tools]
-arbitre = "3.1.0"
+arbitre = "3.2.0"
 cosign = "3.1.7"
 git-cliff = "2.14.2"
 rust = { version = "1.100.1", components = "clippy,rustfmt" }
