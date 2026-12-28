@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.8] - 2026-12-28
+
+### Bug Fixes
+
+- **deps:** Update Rust crate tokio (1.55.0 ➔ 1.55.1) (#106)
+
 ## [1.0.7] - 2026-12-21
 
 ### Bug Fixes
