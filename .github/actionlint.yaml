@@ -1,0 +1,3 @@
+---
+# Same checks as actionlint; arbitre's default profile adds policy rules.
+profile: correctness

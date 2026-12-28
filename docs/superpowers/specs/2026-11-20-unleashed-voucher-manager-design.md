@@ -279,7 +279,7 @@ Manager role cannot delete. The README explains how to create one.
   UVM changes port cleanly. Rust uses `cargo fmt`.
 - `.editorconfig`, `.gitattributes`, `.markdownlint.yaml`, `.shellcheckrc`,
   `.dockerignore`, `.gitignore`.
-- `.renovaterc.json5` extends `config:recommended`, covers the Forgejo
+- `.renovaterc.json5` extends `config:recommended`, covers the
   workflows, and updates `package-lock.json` with `package.json`.
 - `.env.example` and `docker-compose.yml` for running the published image.
 - `AGENTS.md`: purpose, layout, mise tasks, testing (including the mock
@@ -288,38 +288,38 @@ Manager role cannot delete. The README explains how to create one.
 
 ## Build and release
 
-- Hosted on Forgejo, push-mirrored to
-  `github.com/greyrock-labs/unleashed-voucher-manager`.
-- **`.forgejo/workflows/test.yaml`** on pull requests and pushes to `main`:
+- Hosted at `github.com/greyrock-labs/unleashed-voucher-manager`.
+- **`.github/workflows/ci.yaml`** on pull requests and pushes to `main`, ending
+  in the required check `Build Success`:
+  - actionlint and oxfmt check;
   - backend: `cargo fmt --check`, `cargo clippy -- -D warnings`,
     `cargo test --locked`;
   - frontend: `npm ci`, `tsc --noEmit`, `npm test` (`node --test` over
     `src/**/*.test.ts`), `npm run build`;
   - an amd64 image build without push.
-- **`.forgejo/workflows/lint.yaml`** on pull requests: actionlint and
-  oxfmt check.
-- **`.forgejo/workflows/release-pr.yaml`** ("Prepare release") on pushes to
+- **`.github/workflows/release-pr.yaml`** ("Prepare release") on pushes to
   `main`: when releasable conventional commits have landed since the last
   version tag, a bot keeps one `chore(release): vX.Y.Z` pull request open on
   `release/next` with the git-cliff changelog and notes. Merging it is the
   only human release decision.
-- **`.forgejo/workflows/release.yaml`** ("Publish release") when that merge
+- **`.github/workflows/release.yaml`** ("Publish release") when that merge
   changes `CHANGELOG.md` on `main`, or by hand to retry: runs the same tests
   and publishes nothing if they fail, then builds `linux/amd64` and
   `linux/arm64`, pushes exactly `X.Y.Z` and `latest` to
   `ghcr.io/greyrock-labs/unleashed-voucher-manager`, signs the digest with
-  cosign (key-based; `cosign.pub` is committed), tags the commit through the
-  Forgejo API and publishes Forgejo and GitHub releases. Pushes to `main`
-  publish no images, and no other image tag ever moves.
+  cosign (key-based; `cosign.pub` is committed), and publishes a GitHub
+  release, which tags the commit. Pushes to `main` publish no images, and no
+  other image tag ever moves.
 
   Images carry an SBOM and no provenance attestation. The
   `org.opencontainers.image.source` and `url` labels and annotations (on
   manifest and index) point at the GitHub repo so GHCR links the package.
-  Secrets: `RELEASE_BOT_TOKEN` (the release bot's Forgejo token), `GHCR_TOKEN`
-  (a GitHub classic PAT with `write:packages` and `public_repo`, for image
-  pushes and GitHub releases), and `COSIGN_PRIVATE_KEY` with
-  `COSIGN_PASSWORD`. The package is public; GHCR creates it private on the
-  first push, so it is switched to public once, right after that push.
+  Images are pushed with the workflow's automatic token. A GitHub App,
+  `greyrock-release`, opens and merges the release pull request and publishes
+  the release (`RELEASE_APP_CLIENT_ID`, `RELEASE_APP_PRIVATE_KEY`); the signing
+  key is `COSIGN_PRIVATE_KEY` with `COSIGN_PASSWORD`. The package is public;
+  GHCR creates it private on the first push, so it is switched to public once,
+  right after that push.
 
 - **One source of versions:** the Dockerfile's `RUST_VERSION` and `NODE_VERSION`
   build arguments have no defaults; CI and `mise run docker-build` pass the

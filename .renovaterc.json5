@@ -7,11 +7,7 @@
   // The Renovate lock workflow commits the regenerated .mise/mise.lock on
   // Renovate's branches; without this Renovate would treat them as edited and
   // stop updating them.
-  gitIgnoredAuthors: ["keymaker@greyrock.io"],
-  // Forgejo workflows use the GitHub Actions syntax.
-  "github-actions": {
-    managerFilePatterns: ["/^\\.forgejo/workflows/.+\\.ya?ml$/"],
-  },
+  gitIgnoredAuthors: ["374824591+greyrock-release[bot]@users.noreply.github.com"],
   // cargo-zigbuild is installed in the Dockerfile's build stage.
   customManagers: [
     {
@@ -25,7 +21,7 @@
     // releases with a v prefix.
     {
       customType: "regex",
-      managerFilePatterns: ["/^\\.forgejo/workflows/.+\\.ya?ml$/"],
+      managerFilePatterns: ["/^\\.github/workflows/.+\\.ya?ml$/"],
       matchStrings: [
         "version: (?<currentValue>\\d{4}\\.\\d+\\.\\d+) # renovate: depName=(?<depName>\\S+)",
       ],

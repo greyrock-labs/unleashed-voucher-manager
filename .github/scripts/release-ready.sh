@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# release-ready.sh <pr.json> <status.json> [now-epoch] decides whether the
-# release pull request may merge itself. It prints the reason and exits 0 when
-# it may, 1 when it may not.
+# release-ready.sh <pr.json> [now-epoch] decides whether the release pull
+# request may merge itself. It prints the reason and exits 0 when it may, 1 when
+# it may not.
 #
 # The PR must be open with no hold label, have been open for at least
-# MIN_AGE_HOURS (default 24), and have a green combined commit status with at
-# least one check reported. The wait is the window for a person to hold or close
-# it. HOLD_LABEL defaults to "hold".
+# MIN_AGE_HOURS (default 24), and have the merge state "clean": no conflicts,
+# every check green and the rules on main met. The wait is the window for a
+# person to hold or close it. HOLD_LABEL defaults to "hold".
 set -euo pipefail
 
 pr="${1:?pr.json}"
-status="${2:?status.json}"
-now="${3:-$(date +%s)}"
+now="${2:-$(date +%s)}"
 min_hours="${MIN_AGE_HOURS:-24}"
 hold="${HOLD_LABEL:-hold}"
 
@@ -32,8 +31,7 @@ if ((age < min_hours * 3600)); then
   not_ready "open for $((age / 3600))h, needs ${min_hours}h"
 fi
 
-[[ "$(jq '.statuses | length' "$status")" -gt 0 ]] || not_ready "no checks reported"
-state="$(jq -r .state "$status")"
-[[ "$state" == "success" ]] || not_ready "checks are $state"
+state="$(jq -r .mergeable_state "$pr")"
+[[ "$state" == "clean" ]] || not_ready "its merge state is $state, not clean"
 
 echo "ready: open for $((age / 3600))h, checks green, no hold"

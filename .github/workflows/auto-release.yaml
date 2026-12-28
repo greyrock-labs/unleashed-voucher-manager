@@ -19,6 +19,9 @@ concurrency:
   group: auto-release
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   auto-release:
     name: auto-release
@@ -29,10 +32,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Get the release App's token
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Merge the release pull request when it is ready
         env:
-          FORGEJO_SERVER_URL: ${{ forgejo.server_url }}
-          FORGEJO_REPOSITORY: ${{ forgejo.repository }}
-          RELEASE_BOT_TOKEN: ${{ secrets.RELEASE_BOT_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           MIN_AGE_HOURS: ${{ inputs.min_age_hours || '24' }}
-        run: .forgejo/scripts/auto-release.sh
+        run: .github/scripts/auto-release.sh
