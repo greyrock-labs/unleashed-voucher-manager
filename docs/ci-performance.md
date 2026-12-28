@@ -1,63 +1,56 @@
 # CI performance notes
 
 Measured timings, how to measure them again, and what to check after the next
-release. Numbers come from run pages and run logs; update
-this file when a change moves them.
+release. Numbers come from run pages and run logs of GitHub's hosted runners;
+update this file when a change moves them.
 
 ## Where the time goes
 
 ### Pull requests (CI workflow, warm caches)
 
-| Job          | Time          | Notes                                              |
-| ------------ | ------------- | -------------------------------------------------- |
-| `test`       | 1m25s - 1m40s | Install tools is the largest step (36s), see below |
-| `image`      | about 30s     | Layers come from the cache                         |
-| `actionlint` | 10s - 30s     | Varies run to run                                  |
-| `oxfmt`      | 10s - 30s     | Varies run to run                                  |
+| Job          | Time      | Notes                                              |
+| ------------ | --------- | -------------------------------------------------- |
+| `test`       | 51s       | Install tools is the largest step (13s), see below |
+| `image`      | 22s       | Layers come from the cache                         |
+| `actionlint` | 11s - 14s |                                                    |
+| `oxfmt`      | 8s - 16s  |                                                    |
+| `changes`    | 5s        | Runs before `test` and `image`                     |
 
 `test` steps over a second, with the Rust build cache restored:
 
 | Step                          | Time | Without the Rust build cache |
 | ----------------------------- | ---- | ---------------------------- |
-| Install tools                 | 36s  |                              |
-| Test                          | 13s  | 26s                          |
-| Build frontend                | 8s   |                              |
-| Cache the Rust build          | 5s   |                              |
-| Install frontend dependencies | 5s   |                              |
-| Lint                          | 3s   | 20s                          |
-| Test release scripts          | 2s   |                              |
+| Install tools                 | 13s  |                              |
+| Build frontend                | 10s  |                              |
+| Test                          | 9s   | 44s                          |
+| Install frontend dependencies | 7s   |                              |
+| Cache the Rust build          | 3s   |                              |
+| Lint                          | 3s   | 33s                          |
 
-A pull request that changes none of the files a job reads skips that job's
-steps (see AGENTS.md), so its checks take seconds.
+A pull request that changes none of the files a job reads skips that job (see
+AGENTS.md), so its checks take seconds.
 
 ### Image build
 
-| Case                            | `Build image` step |
-| ------------------------------- | ------------------ |
-| Every layer cached              | about 5s           |
-| Rust layers missed (cold cache) | 4m43s              |
+| Case                                         | `Build image` step |
+| -------------------------------------------- | ------------------ |
+| Every layer cached                           | 3s                 |
+| Nothing cached, on `main`, writing the cache | 8m01s              |
 
-The cold case, step by step: `apk add zig` and compiling cargo-zigbuild 87s,
-building the dependencies 116s, compiling the app 62s. The release profile
-(`lto = "fat"`, `codegen-units = 1`, `opt-level = "z"`) is why the app alone takes
-35s - 60s per platform whenever the backend source changes.
+Most of the uncached build is compiling cargo-zigbuild, the dependencies and the
+app. The release profile (`lto = "fat"`, `codegen-units = 1`, `opt-level = "z"`)
+makes compiling the app slow whenever the backend source changes.
 
 ### Publish release
 
-| Run                                                              | Total | `test` | `image` |
-| ---------------------------------------------------------------- | ----- | ------ | ------- |
-| Dry run, both caches warm                                        | 2m31s | 1m32s  | 45s     |
-| Dry run, first run after the release cache was added (writes it) | 5m39s |        | 3m55s   |
-| Reference: release without a build cache                         | 9m47s | 2m52s  | 6m26s   |
+| Run                                                    | Total  | `test` | `image` |
+| ------------------------------------------------------ | ------ | ------ | ------- |
+| Dry run, no image layer cached (writes both platforms) | 10m57s | 46s    | 9m47s   |
 
-The dry run skips the publishing steps; a real release adds about 25s for
-publishing, tagging and release notes, so a warm release should take about 3
-minutes. The reference run also had a separate 1m07s job that only read the
-Rust and Node versions; that job no longer exists.
-
-In the warm dry run 35 image layers were `CACHED` and no build step took more
-than 6s. When the CI workflow runs for the release commit it builds the same
-image again in parallel; that costs runner time but not release time.
+The next run reads those layers, so its image build should be much faster. A real
+release adds publishing, signing and the release notes to a dry run. The CI
+workflow builds the same image for the release commit in parallel; that costs
+runner time but not release time.
 
 ### Locally, on a fast machine
 
@@ -97,22 +90,22 @@ slower.
 
 ## Check after the next release
 
-1. Total time of the `Publish release` run: expect about 3 minutes.
+1. Total time of the `Publish release` run, against the table above.
 2. In its `test` job, `Cache the Rust build` should restore a cache (not "No
-   cache found"), and `Lint` and `Test` should take about 3s and 13s.
+   cache found"), and `Lint` and `Test` should take about 3s and 9s.
 3. In its `image` job, count the `CACHED` layers and look at any step over 10s.
    The arm64 Rust stages should be cached unless `Cargo.lock` changed.
 4. The publishing steps are the only part a dry run does not exercise: check the
    tags (`X.Y.Z` and `latest` only), the cosign signature, the `vX.Y.Z` tag and
    the release notes.
 5. If a dependency update went in, expect the dependency layers to rebuild once
-   per platform (about 2 minutes each) and the next release to be fast again.
+   per platform and the next release to be fast again.
 
 ## Ideas measured and not done
 
 - **Cache `~/.rustup`** or install the `minimal` profile. The default profile
   installs in 16s (1.5 GB) and `minimal` in 14s (624 MB), so restoring a cache
-  costs about what downloading does. The 36s in Install tools is mostly the mise
+  costs about what downloading does. Install tools is mostly the mise
   cache restore (about 126 MB), starting mise, and the Rust install.
 - **Dockerfile test stages instead of mise in CI.** The Rust suite takes about
   40s cold and the frontend about 11s, so moving them would save little.
