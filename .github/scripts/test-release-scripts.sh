@@ -115,33 +115,29 @@ ready="$here/release-ready.sh"
 now=1800000000
 day=86400
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
-pr_json() { # pr_json <age seconds> [label]
-  jq -n --arg c "$(iso $((now - $1)))" --arg l "${2:-}" \
-    '{state: "open", created_at: $c, labels: (if $l == "" then [] else [{name: $l}] end)}'
+pr_json() { # pr_json <age seconds> <merge state> [label]
+  jq -n --arg c "$(iso $((now - $1)))" --arg m "$2" --arg l "${3:-}" \
+    '{state: "open", created_at: $c, mergeable_state: $m, labels: (if $l == "" then [] else [{name: $l}] end)}'
 }
-status_json() { # status_json <state> <count>
-  jq -n --arg s "$1" --argjson n "$2" '{state: $s, statuses: ([range($n)] | map({status: $s}))}'
-}
-expect_ready() { # expect_ready <name> <want exit> <pr json> <status json>
-  local name="$1" want="$2" got=0 dir
-  dir="$(mktemp -d)"
-  echo "$3" >"$dir/pr.json"
-  echo "$4" >"$dir/status.json"
-  "$ready" "$dir/pr.json" "$dir/status.json" "$now" >/dev/null || got=$?
+expect_ready() { # expect_ready <name> <want exit> <pr json>
+  local name="$1" want="$2" got=0 file
+  file="$(mktemp)"
+  echo "$3" >"$file"
+  "$ready" "$file" "$now" >/dev/null || got=$?
   [[ "$got" == "$want" ]] || fail "release-ready: $name exited $got, want $want"
 }
-expect_ready "old, green" 0 "$(pr_json $((2 * day)))" "$(status_json success 5)"
-expect_ready "exactly the minimum age" 0 "$(pr_json "$day")" "$(status_json success 5)"
-expect_ready "too new" 1 "$(pr_json $((day - 60)))" "$(status_json success 5)"
-expect_ready "checks pending" 1 "$(pr_json $((2 * day)))" "$(status_json pending 5)"
-expect_ready "checks failing" 1 "$(pr_json $((2 * day)))" "$(status_json failure 5)"
-expect_ready "no checks reported" 1 "$(pr_json $((2 * day)))" "$(status_json success 0)"
-expect_ready "on hold" 1 "$(pr_json $((2 * day)) hold)" "$(status_json success 5)"
-expect_ready "other label" 0 "$(pr_json $((2 * day)) type/patch)" "$(status_json success 5)"
-dir="$(mktemp -d)"
-pr_json 7200 >"$dir/pr.json"
-status_json success 5 >"$dir/status.json"
-got="$(MIN_AGE_HOURS=1 "$ready" "$dir/pr.json" "$dir/status.json" "$now")" \
+expect_ready "old, green" 0 "$(pr_json $((2 * day)) clean)"
+expect_ready "exactly the minimum age" 0 "$(pr_json "$day" clean)"
+expect_ready "too new" 1 "$(pr_json $((day - 60)) clean)"
+expect_ready "required checks missing or failing" 1 "$(pr_json $((2 * day)) blocked)"
+expect_ready "another check failing" 1 "$(pr_json $((2 * day)) unstable)"
+expect_ready "conflicts" 1 "$(pr_json $((2 * day)) dirty)"
+expect_ready "merge state not known yet" 1 "$(pr_json $((2 * day)) unknown)"
+expect_ready "on hold" 1 "$(pr_json $((2 * day)) clean hold)"
+expect_ready "other label" 0 "$(pr_json $((2 * day)) clean type/patch)"
+file="$(mktemp)"
+pr_json 7200 clean >"$file"
+got="$(MIN_AGE_HOURS=1 "$ready" "$file" "$now")" \
   || fail "release-ready: MIN_AGE_HOURS=1 with a 2h-old PR should be ready"
 [[ "$got" == *"ready"* ]] || fail "release-ready: reason '$got' does not say ready"
 

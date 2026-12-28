@@ -1,0 +1,74 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Renovate lock
+
+# Renovate bumps Node and Rust by rewriting the version in .mise/config.toml
+# and .mise/mise.lock, but cannot regenerate the checksums and URLs in the lock
+# file. This workflow runs `mise lock` on Renovate's pull requests and commits the
+# result as the release App, so CI runs on that commit. .renovaterc.json5 lists the
+# App in gitIgnoredAuthors, so Renovate still treats the branch as its own.
+on:
+  pull_request:
+    paths:
+      - .mise/config.toml
+      - .mise/mise.lock
+
+concurrency:
+  group: ${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lock:
+    name: lock
+    # A branch of a fork can have any name, and gets no secrets.
+    if: startsWith(github.head_ref, 'renovate-') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+
+      # mise lock reads the tool versions; it installs nothing.
+      - name: Install mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+        with:
+          version: 2026.12.21 # renovate: depName=jdx/mise
+          install: false
+
+      - name: Regenerate the lock file
+        run: mise lock
+
+      # A lock file that already matches changes nothing, so the commit below
+      # is made once and does not trigger this workflow again.
+      - name: Look for changes
+        id: lock
+        run: |
+          if git diff --quiet -- .mise/mise.lock; then
+            echo "The lock file is up to date."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Get the release App's token
+        if: steps.lock.outputs.changed == 'true'
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Commit the lock file
+        if: steps.lock.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git add .mise/mise.lock
+          .github/scripts/commit-as-app.sh "$BRANCH" "chore(mise): regenerate mise.lock"

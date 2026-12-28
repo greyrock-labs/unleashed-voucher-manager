@@ -52,12 +52,12 @@ run = [
 ]
 
 [tasks.actionlint]
-description = "Lint the Forgejo workflows"
-run = "arbitre --config-file .forgejo/actionlint.yaml .forgejo/workflows/*.yaml"
+description = "Lint the GitHub workflows"
+run = "arbitre --config-file .github/actionlint.yaml .github/workflows/*.yaml"
 
 [tasks.release-scripts-test]
 description = "Test the release version and changelog scripts"
-run = "bash .forgejo/scripts/test-release-scripts.sh"
+run = "bash .github/scripts/test-release-scripts.sh"
 
 [tasks.oxfmt]
 description = "Format YAML, JSON, Markdown, and other non-source project files"

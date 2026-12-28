@@ -1,21 +1,21 @@
 # CI performance notes
 
 Measured timings, how to measure them again, and what to check after the next
-release. Numbers come from Forgejo run pages and run logs on 2026-12-18; update
+release. Numbers come from run pages and run logs; update
 this file when a change moves them.
 
 ## Where the time goes
 
-### Pull requests (Test and Lint workflows, warm caches)
+### Pull requests (CI workflow, warm caches)
 
-| Job                 | Time          | Notes                                              |
-| ------------------- | ------------- | -------------------------------------------------- |
-| `Test / test`       | 1m25s - 1m40s | Install tools is the largest step (36s), see below |
-| `Test / image`      | about 30s     | Layers come from the registry cache                |
-| `Lint / actionlint` | 10s - 30s     | Varies run to run                                  |
-| `Lint / oxfmt`      | 10s - 30s     | Varies run to run                                  |
+| Job          | Time          | Notes                                              |
+| ------------ | ------------- | -------------------------------------------------- |
+| `test`       | 1m25s - 1m40s | Install tools is the largest step (36s), see below |
+| `image`      | about 30s     | Layers come from the cache                         |
+| `actionlint` | 10s - 30s     | Varies run to run                                  |
+| `oxfmt`      | 10s - 30s     | Varies run to run                                  |
 
-`Test / test` steps over a second, with the Rust build cache restored:
+`test` steps over a second, with the Rust build cache restored:
 
 | Step                          | Time | Without the Rust build cache |
 | ----------------------------- | ---- | ---------------------------- |
@@ -56,7 +56,7 @@ minutes. The reference run also had a separate 1m07s job that only read the
 Rust and Node versions; that job no longer exists.
 
 In the warm dry run 35 image layers were `CACHED` and no build step took more
-than 6s. When the `Test` workflow runs for the release commit it builds the same
+than 6s. When the CI workflow runs for the release commit it builds the same
 image again in parallel; that costs runner time but not release time.
 
 ### Locally, on a fast machine
@@ -73,15 +73,16 @@ restoring caches.
 
 ## Caches
 
-| Cache                                           | Written by                       | Read by                             |
-| ----------------------------------------------- | -------------------------------- | ----------------------------------- |
-| mise tools (`mise-action`)                      | each job's post step             | every job that installs tools       |
-| Rust build (`rust-cache`, key `backend-checks`) | pushes to `main` (Test workflow) | pull requests, the release test job |
-| Registry `...-cache:amd64`                      | pushes to `main` (Test workflow) | pull requests, the release build    |
-| Registry `...-cache:release`                    | release builds, both platforms   | the next release build              |
+| Cache                                           | Written by                     | Read by                             |
+| ----------------------------------------------- | ------------------------------ | ----------------------------------- |
+| mise tools (`mise-action`)                      | each job's post step           | every job that installs tools       |
+| Rust build (`rust-cache`, key `backend-checks`) | pushes to `main` (CI workflow) | pull requests, the release test job |
+| Actions cache, scope `image-amd64`              | pushes to `main` (CI workflow) | pull requests, the release build    |
+| Actions cache, scope `image-release`            | release builds, both platforms | the next release build              |
 
-The registry refs are caches, not images: never pull or deploy them. A failed
-cache lookup, login or upload never fails a build; it only makes it slower.
+They share the 10 GB GitHub gives a repository, which drops the ones used least
+recently. A failed cache lookup or upload never fails a build; it only makes it
+slower.
 
 ## How to measure
 
@@ -91,7 +92,7 @@ cache lookup, login or upload never fails a build; it only makes it slower.
 - `Publish release` can be run by hand with `dry_run` (on any branch). It runs the
   tests and the multi-arch build for the top version of `CHANGELOG.md`, even if
   it is already released, and publishes, signs and tags nothing. Run it twice to
-  see the cache: the first run writes `:release`, the second should show the
+  see the cache: the first run writes `image-release`, the second should show the
   arm64 stages as `CACHED`.
 
 ## Check after the next release
@@ -103,7 +104,7 @@ cache lookup, login or upload never fails a build; it only makes it slower.
    The arm64 Rust stages should be cached unless `Cargo.lock` changed.
 4. The publishing steps are the only part a dry run does not exercise: check the
    tags (`X.Y.Z` and `latest` only), the cosign signature, the `vX.Y.Z` tag and
-   both release notes.
+   the release notes.
 5. If a dependency update went in, expect the dependency layers to rebuild once
    per platform (about 2 minutes each) and the next release to be fast again.
 
@@ -115,12 +116,12 @@ cache lookup, login or upload never fails a build; it only makes it slower.
   cache restore (about 126 MB), starting mise, and the Rust install.
 - **Dockerfile test stages instead of mise in CI.** The Rust suite takes about
   40s cold and the frontend about 11s, so moving them would save little.
-- **Split `Test / test` into parallel jobs.** Saves about 25s, and changes what
-  the required `Test / test` check covers.
+- **Split `test` into parallel jobs.** Saves about 25s, and changes what
+  the `test` job covers.
 - **A faster release profile for pull request builds.** Would cut the 35s - 60s
   app compile on backend changes; it also means the tested binary differs from the
   shipped one.
-- **Build arm64 on every push to `main`** so the registry cache holds it. Adds
+- **Build arm64 on every push to `main`** so the cache holds it. Adds
   about 2 minutes to each push and is not needed now that releases keep their own
   cache.
 - **Share or replace the release scripts**, which are also copied into a sibling repository.

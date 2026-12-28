@@ -8,5 +8,5 @@
 .idea/
 .vscode/
 
-# Image signing private key: lives only in the Forgejo secret and a password manager.
+# Image signing private key: lives only in the Actions secret and a password manager.
 cosign.key

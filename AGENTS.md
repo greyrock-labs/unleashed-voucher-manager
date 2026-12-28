@@ -11,7 +11,7 @@ behaviour are in `docs/superpowers/specs/2026-11-20-unleashed-voucher-manager-de
 read it before changing how the app talks to the controller.
 
 Image: `ghcr.io/greyrock-labs/unleashed-voucher-manager` (`linux/amd64`,
-`linux/arm64`). GitHub mirror: `greyrock-labs/unleashed-voucher-manager`.
+`linux/arm64`).
 
 ## Layout
 
@@ -79,8 +79,8 @@ The controller serves real guests, so:
 
 ## Workflow and releases
 
-- All changes reach `main` through a pull request, as focused, signed,
-  Conventional Commits. `main` is protected: never push to it, whatever the
+- All changes reach `main` through a pull request, as focused Conventional
+  Commits, merged by squash. `main` is protected: never push to it, whatever the
   size of the change.
 - Do what was asked and stop. A question gets an answer, not the action.
 - Ask only what blocks the very next step. Decide anything else yourself, from
@@ -91,6 +91,11 @@ The controller serves real guests, so:
   publish an image or break a deployment, or the PR is a release or a Renovate
   update the owner did not request. Never merge past a failing or pending
   check, and never use a force or admin merge.
+- Kritika reviews every pull request. Answer a finding that doesn't apply on its
+  thread, then ask for a new review with the comment `@greyrock-kritika review`.
+- `gh pr` doesn't work in cloud sessions. Use the API there:
+  - open: `gh api repos/greyrock-labs/unleashed-voucher-manager/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`
+  - merge: `gh api -X PUT repos/greyrock-labs/unleashed-voucher-manager/pulls/<n>/merge -f merge_method=squash`
 - Keep separate substantive changes in separate pull requests. Amend and
   force-push your own unmerged branch rather than adding fixup commits.
 - Before pushing, `git status` must be clean: local checks read the working
@@ -104,51 +109,49 @@ The controller serves real guests, so:
 
 ### Release process
 
-- `.forgejo/workflows/release-pr.yaml` ("Prepare release") runs on every push
+- `.github/workflows/release-pr.yaml` ("Prepare release") runs on every push
   to `main`. If releasable commits have landed since the last `v*` tag, the
-  `keymaker` bot force-pushes `release/next` with an updated `CHANGELOG.md` and
-  keeps one PR open, titled `chore(release): vX.Y.Z`, with the release notes as
-  its body. An open release PR stays open and is refreshed on every push; only
-  a person closes it. Running the workflow by hand (`workflow_dispatch`) opens
-  one for at least a patch even when nothing releasable is pending.
+  release App `greyrock-release` force-pushes `release/next` with an updated
+  `CHANGELOG.md` and keeps one PR open, titled `chore(release): vX.Y.Z`, with the
+  release notes as its body. An open release PR stays open and is refreshed on
+  every push; only a person closes it. Running the workflow by hand
+  (`workflow_dispatch`) opens one for at least a patch even when nothing
+  releasable is pending.
 - Merging that PR is the decision to release. The maintainer can merge it at
   any time; agents do not merge a release PR unless explicitly told to. Left
-  alone, `.forgejo/workflows/auto-release.yaml` ("Auto release") merges it
+  alone, `.github/workflows/auto-release.yaml` ("Auto release") merges it
   once it has been open 24 hours with green checks, so updates
   such as a Node security release reach an image without waiting for a person.
   Label the PR `hold` or close it to stop that. To release sooner, run the
   workflow by hand with `min_age_hours` set to 0 (it still needs green checks).
   `release-ready.sh` makes the decision and has tests.
-  `.forgejo/workflows/release.yaml` ("Publish release") runs only when
+- `.github/workflows/release.yaml` ("Publish release") runs only when
   `CHANGELOG.md` changes on `main`, or by hand to retry a failed release (with
   `dry_run` it tests and builds the top version, even one already released,
   and publishes, signs and tags nothing). It
   sees an untagged version at the top of `CHANGELOG.md`, runs the tests, builds
   `linux/amd64,linux/arm64`, pushes exactly `X.Y.Z` and `latest` to
   `ghcr.io/greyrock-labs/unleashed-voucher-manager`, signs the digest with
-  cosign, tags the commit `vX.Y.Z` through the Forgejo API, and publishes the
-  notes as a Forgejo release and a GitHub release on the mirror. Every step can
-  be re-run safely.
+  cosign, and publishes the notes as a GitHub release, which tags the commit
+  `vX.Y.Z`. Every step can be re-run safely.
 - Pushes to `main` publish no images. There are no `:main`, `:sha-*` or `X.Y`
   tags; ask before adding any tag that moves.
-- The Test workflow's image build keeps a BuildKit cache in the release bot's
-  container registry on Forgejo, as `unleashed-voucher-manager-cache:amd64`.
-  It is a cache, not an image: never pull or deploy it. Only pushes to `main`
-  write it; pull requests only read it, so one that changes a lockfile cannot
-  evict `main`'s layers. The release build reads it and keeps its own
-  `unleashed-voucher-manager-cache:release` (both platforms, so the arm64
-  stages are built once, not on every release). Runs without the secret build
-  without a cache, and a failed cache upload never fails the build.
+- Image builds keep their layers in GitHub's Actions cache. Only pushes to `main`
+  write the scope `image-amd64`; pull requests only read it. The release build
+  reads it too and keeps its own scope `image-release` (both platforms, so the
+  arm64 stages are built once, not on every release). A failed cache upload
+  never fails the build.
 - `docs/ci-performance.md` holds the measured CI timings, how to measure them
   and what to check after a release. Update it when a change moves them.
-- The test and image jobs always run, because `Test / test` and `Test / image`
-  are required checks, but pull requests that change none of the files a job
-  reads skip its steps and still report success (documentation-only changes
-  skip both). The test job reads `backend/`, `frontend/`, `scripts/`, `.mise/`,
-  `.forgejo/scripts/`, `cliff.toml` and `test.yaml`; the image job reads
-  `backend/`, `frontend/`, `scripts/`, `.mise/`, the Dockerfile, `.dockerignore`
-  and `test.yaml`. Pushes to `main` always run both. A workflow-level path
-  filter would leave a required check pending, so do not use one.
+- `Build Success`, the last job of `.github/workflows/ci.yaml`, is the check the
+  ruleset on `main` requires, beside `Kritika / Review`. It fails when a job
+  before it failed or was cancelled, and counts a skipped one as passed. The
+  `changes` job decides what a pull request needs: `test` runs for `backend/`,
+  `frontend/`, `scripts/`, `.mise/`, `.github/scripts/`, `cliff.toml` and
+  `ci.yaml`; `image` for `backend/`, `frontend/`, `scripts/`, `.mise/`, the
+  Dockerfile, `.dockerignore` and `ci.yaml`. Pushes to `main` always run both. A
+  workflow-level path filter would leave the required check pending, so do not
+  use one.
 
 Versions come from conventional commits (git-cliff, `cliff.toml`; before the
 first tag, the first release is its `initial_tag`, `v1.0.0`):
@@ -162,26 +165,29 @@ first tag, the first release is its `initial_tag`, `v1.0.0`):
 
 Node and Rust updates come from a regex manager that only rewrites version
 strings, so the lock file would keep the old checksums and URLs. The "Renovate
-lock" workflow (`.forgejo/workflows/renovate-lock.yaml`) runs `mise lock` on
-pull requests from `renovate-*` branches (a push trigger never fired for them)
-and commits `.mise/mise.lock` as the release bot, whose
-email is in `gitIgnoredAuthors` so Renovate keeps updating the branch. The
-Renovate runner needs no extra commands or tools.
+lock" workflow (`.github/workflows/renovate-lock.yaml`) runs `mise lock` on
+pull requests from `renovate-*` branches and commits `.mise/mise.lock` as the
+release App, so CI runs on that commit. The App's email is in
+`gitIgnoredAuthors`, so Renovate keeps updating the branch.
 
 Renovate extends the shared preset but overrides its commit types in
 `.renovaterc.json5`. Frontend runtime dependencies, backend crates and the
 Rust and Node toolchains are `fix(deps)`, which releases a patch. Everything
 else is `chore` and never carries `!`.
 
-The scripts behind this live in `.forgejo/scripts/`, and
-`mise run release-scripts-test` tests them. Repository secrets:
-`RELEASE_BOT_TOKEN` (the `keymaker` Forgejo token, with repository and issue
-write, `read:user` for its own name and email, and package write for the build
-cache), `GHCR_TOKEN` (a GitHub
-classic PAT with `write:packages` and `public_repo`, used for image pushes and
-GitHub releases), and `COSIGN_PRIVATE_KEY` plus `COSIGN_PASSWORD` (the signing
-key; the public half is `cosign.pub`). Images carry an SBOM but no provenance
-attestation.
+The scripts behind this live in `.github/scripts/`, and
+`mise run release-scripts-test` tests them. Images are pushed with the workflow's
+automatic token. They carry an SBOM but no provenance attestation.
+
+### Credentials in use
+
+| Name                                                               | Issuer                                                                                   | Used by                                                       |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Variable `RELEASE_APP_CLIENT_ID`, secret `RELEASE_APP_PRIVATE_KEY` | GitHub App `greyrock-release` (organization settings), installed on this repository only | Prepare release, Auto release, Publish release, Renovate lock |
+| Secrets `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`                 | A cosign key pair; the public half is `cosign.pub`                                       | Publish release                                               |
+
+The App has write access to contents and pull requests. What it pushes, opens and
+merges starts workflows, which the automatic token's work does not.
 
 - Renovate updates dependencies; an npm update must change
   `package-lock.json` in the same commit, or `npm ci` fails in CI.
@@ -195,3 +201,25 @@ attestation.
   Use `example.com` and `192.0.2.x` in examples.
 - Grep every diff and commit message for internal details before pushing;
   amending afterwards does not remove a pushed commit from the remotes.
+
+## Credentials
+
+These are the owner's hard rules, in every repository. This one is public.
+
+- Never commit a credential, or print one in a log, comment or pull request.
+- **Never reused.** A token, API key or other credential has exactly one app, host or purpose. A new
+  consumer gets its own, unless the owner says otherwise for that case.
+- **Always recorded.** The pull request that starts using a credential records its name at the
+  issuer, the issuer, where it is stored and what uses it. Never the value, a hash or a prefix.
+- **Never stale.** A change that leaves a credential unused also gets it revoked and removed.
+
+## Identity
+
+- Agents act on GitHub only as `greyrock-agent-smith`: every commit, push, pull request, comment,
+  merge and read. Never as the owner, and never with the owner's `gh` login, git identity or keys.
+- Commits have no `Co-Authored-By: Claude` line. GitHub would show the agent as two authors.
+- Local Claude Code sessions use the wrappers in `$XDG_RUNTIME_DIR/bao-claude-code/`: `tgit` for git
+  and `tgh` for `gh`. Never change the repository's or the global git config.
+- Cloud sessions have no wrappers. Before the first write there, `gh api user --jq .login` must answer
+  `greyrock-agent-smith`; if it answers anything else, stop.
+- If that account fails, fix it or tell the owner; never fall back to the owner's.
