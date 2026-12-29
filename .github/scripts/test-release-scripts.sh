@@ -104,6 +104,17 @@ notes="$("$release" notes)"
 [[ "$notes" == *"- Handle empty label" ]] || fail "notes: want to end with the last fix, got '${notes##*$'\n'}'"
 [[ "$notes" != *"1.0.2"* && "$notes" != *"## ["* ]] || fail "notes: leaked another release section"
 
+# A breaking change's footer tells users what to do, so the notes carry it.
+new_repo
+commit "feat!: drop z
+
+BREAKING CHANGE: z is gone. Use y instead."
+commit "feat!: drop w"
+"$here/update-changelog.sh" v2.0.0
+notes="$("$release" notes)"
+[[ "$notes" == *"- Drop z (**breaking:** z is gone. Use y instead.)"* ]] || fail "notes: breaking footer missing in '$notes'"
+[[ "$notes" == *"- Drop w" ]] || fail "notes: want a breaking change without a footer unchanged, got '$notes'"
+
 new_repo
 got="$("$release" top)"
 [[ -z "$got" ]] || fail "top without CHANGELOG.md: printed '$got', want nothing"

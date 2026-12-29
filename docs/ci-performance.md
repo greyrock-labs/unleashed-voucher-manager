@@ -47,8 +47,8 @@ compiling the app slow whenever the backend source changes.
 | ------------------------------------------------------ | ------ | ------ | ------- |
 | Dry run, no image layer cached (writes both platforms) | 10m57s | 46s    | 9m47s   |
 
-The next run reads those layers, so its image build should be much faster. A real
-release adds publishing, signing and the release notes to a dry run. The CI
+A real release adds publishing, signing and the release notes to a dry run. It
+reads the layers that pushes to `main` cached and writes none itself. The CI
 workflow builds the same image for the release commit in parallel; that costs
 runner time but not release time.
 

@@ -190,11 +190,11 @@ This releases a major version, because arm64 users lose their image. Merging it 
 
 - [ ] **Step 1: Write the smoke test**
 
-The script starts the image detached on a random loopback port with `UNLEASHED_URL=http://192.0.2.1` and the dummy value `test` for `UNLEASHED_USERNAME`, `UNLEASHED_PASSWORD` and `UNLEASHED_SSID`. It stops the container on exit. It passes when all of these hold within 30 seconds:
+The script starts the image detached on a random loopback port with `UNLEASHED_URL=http://127.0.0.1:9`, which refuses at once, and the dummy value `test` for `UNLEASHED_USERNAME`, `UNLEASHED_PASSWORD` and `UNLEASHED_SSID`. It stops the container on exit. It passes when all of these hold within 30 seconds:
 
 1. `GET /` answers 200.
 2. `GET /welcome` answers 200.
-3. `docker top` lists `./backend`.
+3. The log says `Retrying the connection`, and `docker top` still lists `./backend`.
 4. In `/app/frontend`, `node -e 'require("sharp")'` exits 0.
 
 It does not use the health check: the backend listens only once it reaches a controller.
@@ -271,7 +271,7 @@ Commit as `feat!: publish images for linux/amd64 only`, with this footer, and us
 BREAKING CHANGE: images are no longer published for linux/arm64. Build from source on an arm64 host instead.
 ```
 
-The changelog prints only the first line of a commit, so the title must name the change by itself.
+`cliff.toml` prints the footer in the release notes, because the title alone does not mention arm64.
 
 - [ ] **Step 5: Check the release**
 
