@@ -195,6 +195,14 @@ Renovate extends the shared preset but overrides its commit types in
 Rust and Node toolchains are `fix(deps)`, which releases a patch. Everything
 else is `chore` and never carries `!`.
 
+A release waits three days before Renovate opens its pull request. Two kinds of
+update don't wait: security fixes, which need Dependabot alerts to be on, and the
+weekly lock file refresh, whose releases Renovate cannot date. mise, its action
+and the mise tools other than Rust and Node update once a week, on Monday. An
+update that stays pending on the Renovate Dashboard for longer has no release
+timestamp: set `minimumReleaseAgeBehaviour: "timestamp-optional"` for that
+package only.
+
 The scripts behind this live in `.github/scripts/`, and
 `mise run release-scripts-test` tests them. Images are pushed with the workflow's
 automatic token. They carry an SBOM but no provenance attestation.
