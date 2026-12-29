@@ -32,10 +32,13 @@ AGENTS.md), so its checks take seconds.
 
 ### Image build
 
-| Case                                         | `Build image` step |
-| -------------------------------------------- | ------------------ |
-| Every layer cached                           | 3s                 |
-| Nothing cached, on `main`, writing the cache | 8m01s              |
+| Case                                  | Build step |
+| ------------------------------------- | ---------- |
+| Every layer cached                    | 3s         |
+| Nothing cached, not writing the cache | 2m42s      |
+
+Starting the image and checking it takes 6s. A push to `main` with nothing cached
+also uploads the layers, which takes longer.
 
 Most of the uncached build is compiling the dependencies and the app. The
 release profile (`lto = "fat"`, `codegen-units = 1`, `opt-level = "z"`) makes
@@ -43,9 +46,12 @@ compiling the app slow whenever the backend source changes.
 
 ### Publish release
 
-| Run                                                    | Total  | `test` | `image` |
-| ------------------------------------------------------ | ------ | ------ | ------- |
-| Dry run, no image layer cached (writes both platforms) | 10m57s | 46s    | 9m47s   |
+| Run                            | Total | `test` | `image` |
+| ------------------------------ | ----- | ------ | ------- |
+| Dry run, no image layer cached | 4m44s | 46s    | 3m30s   |
+
+The image is built once: the build that is pushed takes 7s, because it reuses every
+layer of the one that was tested.
 
 A real release adds publishing, signing and the release notes to a dry run. It
 reads the layers that pushes to `main` cached and writes none itself. The CI
