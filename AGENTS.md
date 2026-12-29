@@ -91,8 +91,12 @@ The controller serves real guests, so:
   publish an image or break a deployment, or the PR is a release or a Renovate
   update the owner did not request. Never merge past a failing or pending
   check, and never use a force or admin merge.
-- Kritika reviews every pull request. Answer a finding that doesn't apply on its
-  thread, then ask for a new review with the comment `@greyrock-kritika review`.
+- Kritika reviews every pull request except releases and those that change only
+  `docs/`. Answer all findings in one ordinary comment that does not mention the
+  bot, because every reply in a thread starts another model run. Then resolve
+  only the threads that are fixed or do not apply: resolving one dismisses its
+  finding. Ask for a new review with the comment `@greyrock-kritika review` only
+  on a Renovate pull request that the check blocks; on others it passes anyway.
 - `gh pr` doesn't work in cloud sessions. Use the API there:
   - open: `gh api repos/greyrock-labs/unleashed-voucher-manager/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`
   - merge: `gh api -X PUT repos/greyrock-labs/unleashed-voucher-manager/pulls/<n>/merge -f merge_method=squash`
