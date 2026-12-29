@@ -167,11 +167,18 @@ The controller serves real guests, so:
   ruleset on `main` requires, beside `Kritika / Review`. It fails when a job
   before it failed or was cancelled, and counts a skipped one as passed. The
   `changes` job decides what a pull request needs: `test` runs for `backend/`,
-  `frontend/`, `scripts/`, `.mise/`, `.github/scripts/`, `cliff.toml` and
-  `ci.yaml`; `image` for `backend/`, `frontend/`, `scripts/`, `.mise/`, the
-  Dockerfile, `.dockerignore` and `ci.yaml`. Pushes to `main` always run both. A
+  `frontend/`, `scripts/`, `.mise/`, `.github/scripts/`, `cliff.toml`,
+  `ci.yaml` and `test.yaml`; `image` for `backend/`, `frontend/`, `scripts/`, `.mise/`, the
+  Dockerfile, `.dockerignore` and `ci.yaml`. Pushes to `main` always run both.
+  `dependency-review` runs on pull requests that change a Cargo or npm manifest or
+  lock file, and fails on a new package with a known vulnerability of moderate
+  severity or higher. It doesn't cover actions: GitHub's comparison can miss new
+  ones, and Dependabot raises no alerts for actions pinned by commit. A
   workflow-level path filter would leave the required check pending, so do not
   use one.
+- The `test` job's steps live in `.github/workflows/test.yaml`, which the CI and
+  Publish release workflows both call. Pull requests restore the tool and Rust
+  caches but never save them.
 
 Versions come from conventional commits (git-cliff, `cliff.toml`; before the
 first tag, the first release is its `initial_tag`, `v1.0.0`):
@@ -194,6 +201,18 @@ Renovate extends the shared preset but overrides its commit types in
 `.renovaterc.json5`. Frontend runtime dependencies, backend crates and the
 Rust and Node toolchains are `fix(deps)`, which releases a patch. Everything
 else is `chore` and never carries `!`.
+
+A release waits three days before Renovate opens its pull request. Two kinds of
+update don't wait: fixes for Dependabot alerts, which must be on, and the weekly
+lock file refresh, whose releases Renovate cannot date. Dependabot doesn't cover
+the Node and Rust toolchains or pinned actions, so their security releases wait too; tick the box
+on the Renovate Dashboard to get one sooner. mise, its action and the mise tools
+other than Rust and Node update once a week, on Monday.
+
+An update that stays pending on the Renovate Dashboard may be waiting for its
+Monday, or its Docker tag was pushed again, which restarts the three days. If
+neither is true, it has no release timestamp: set
+`minimumReleaseAgeBehaviour: "timestamp-optional"` for that package only.
 
 The scripts behind this live in `.github/scripts/`, and
 `mise run release-scripts-test` tests them. Images are pushed with the workflow's

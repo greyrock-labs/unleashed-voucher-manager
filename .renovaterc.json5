@@ -1,8 +1,14 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["local>greyrock-labs/renovate-config"],
-  // Keep package-lock.json in step with package.json and refresh it weekly.
-  lockFileMaintenance: { enabled: true },
+  // A release waits three days before its pull request opens, so a bad or
+  // half-published one is noticed first. Fixes for Dependabot alerts don't
+  // wait, but those cover only npm and Cargo: Node, Rust and actions always do.
+  minimumReleaseAge: "3 days",
+  // Keep package-lock.json in step with package.json and refresh it weekly. A
+  // refresh has no release timestamp, so a release age would hold it forever;
+  // the indirect dependencies it updates therefore arrive without the wait.
+  lockFileMaintenance: { enabled: true, minimumReleaseAge: null },
   postUpdateOptions: ["npmDedupe"],
   // The Renovate lock workflow commits the regenerated .mise/mise.lock on
   // Renovate's branches; without this Renovate would treat them as edited and
@@ -100,6 +106,15 @@
       description: "Every mise tool update rewrites .mise/mise.lock, so separate pull requests conflict with each other; update the tools together. Major updates still get their own pull request.",
       matchManagers: ["mise"],
       groupName: "mise tools",
+      schedule: ["before 6am on monday"],
+      updateNotScheduled: false,
+    },
+    {
+      description: "mise releases almost daily and never ships in the image, so its updates arrive together once a week",
+      matchPackageNames: ["jdx/mise", "jdx/mise-action"],
+      groupName: "mise",
+      schedule: ["before 6am on monday"],
+      updateNotScheduled: false,
     },
     {
       description: "arbitre tags its releases with a v prefix that mise versions don't have",

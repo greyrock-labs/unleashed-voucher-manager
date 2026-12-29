@@ -93,7 +93,7 @@ After the merge and the next Renovate run, read the Renovate Dashboard issue. Ex
 Set `deps=false` for events other than `pull_request`, because the action compares a pull request's base and head. Otherwise:
 
 ```bash
-affects deps '(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$|^\.github/workflows/'
+affects deps '(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$'
 ```
 
 - [ ] **Step 2: Add the job**

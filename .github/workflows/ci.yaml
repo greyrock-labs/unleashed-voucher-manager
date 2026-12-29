@@ -36,6 +36,7 @@ jobs:
     outputs:
       test: ${{ steps.changes.outputs.test }}
       image: ${{ steps.changes.outputs.image }}
+      deps: ${{ steps.changes.outputs.deps }}
     steps:
       # A pull request is checked out as its merge commit, whose first parent is
       # the base branch.
@@ -51,8 +52,12 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            echo "test=true" >> "$GITHUB_OUTPUT"
-            echo "image=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "test=true"
+              echo "image=true"
+              # The review compares a pull request with its base.
+              echo "deps=false"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed="$(git diff --name-only HEAD^1 HEAD)"
@@ -66,11 +71,13 @@ jobs:
             fi
           }
           # The code and its dependencies, the tool versions, the release
-          # scripts and their config, and this workflow.
-          affects test '^(backend/|frontend/|scripts/|\.mise/|\.github/scripts/|cliff\.toml$|\.github/workflows/ci\.yaml$)'
+          # scripts and their config, and the workflows that run them.
+          affects test '^(backend/|frontend/|scripts/|\.mise/|\.github/scripts/|cliff\.toml$|\.github/workflows/(ci|test)\.yaml$)'
           # The build context (see .dockerignore), the build arguments (the tool
           # versions in .mise) and this workflow.
           affects image '^(backend/|frontend/|scripts/|\.mise/|Dockerfile$|\.dockerignore$|\.github/workflows/ci\.yaml$)'
+          # Only npm and Cargo: GitHub's comparison leaves out newly added actions.
+          affects deps '(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$'
 
   actionlint:
     name: actionlint
@@ -86,6 +93,8 @@ jobs:
         with:
           version: 2026.12.21 # renovate: depName=jdx/mise
           install_args: arbitre
+          # Only main saves tools: a pull request's copy is of no use to others.
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run actionlint
         run: mise run actionlint
@@ -104,14 +113,18 @@ jobs:
         with:
           version: 2026.12.21 # renovate: depName=jdx/mise
           install_args: node oxfmt
+          # Only main saves tools: a pull request's copy is of no use to others.
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Check formatting
         run: mise run oxfmt-check
 
-  test:
-    name: test
+  # Fails when a pull request adds an npm package or a crate with a known
+  # vulnerability. It needs the repository's dependency graph.
+  dependency-review:
+    name: dependency-review
     needs: changes
-    if: needs.changes.outputs.test == 'true'
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -119,39 +132,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - name: Review the changed dependencies
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
-          version: 2026.12.21 # renovate: depName=jdx/mise
-          install_args: rust node git-cliff oxfmt
+          fail-on-severity: moderate
+          # Development dependencies build the image, so they count too.
+          fail-on-scopes: runtime, development
+          license-check: false
 
-      # Rust compiles every dependency from scratch otherwise, twice (clippy and
-      # the tests). Only pushes to main save the cache; pull requests restore it.
-      - name: Cache the Rust build
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: backend
-          # Shared with the release workflow's test job, which only restores it.
-          shared-key: backend-checks
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Install frontend dependencies
-        run: mise run frontend-install
-
-      - name: Check Rust formatting
-        run: mise run fmt-check
-
-      - name: Lint
-        run: mise run lint
-
-      - name: Test
-        run: mise run test
-
-      - name: Build frontend
-        run: mise run frontend-build
-
-      - name: Test release scripts
-        run: mise run release-scripts-test
+  test:
+    name: test
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
+    uses: ./.github/workflows/test.yaml
+    with:
+      # Pull requests only restore the cache.
+      save-rust-cache: ${{ github.ref == 'refs/heads/main' }}
 
   image:
     name: image
@@ -200,6 +196,7 @@ jobs:
       - changes
       - actionlint
       - oxfmt
+      - dependency-review
       - test
       - image
     runs-on: ubuntu-latest
