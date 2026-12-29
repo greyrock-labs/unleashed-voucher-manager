@@ -8,19 +8,14 @@
 ARG RUST_VERSION
 ARG NODE_VERSION
 
-# Every build stage runs on the build host and produces output for the target
-# platform, so multi-arch builds need no emulation. Stages built for the
-# target platform contain no RUN steps for the same reason.
+# Every stage builds for the platform of the host. Releases publish linux/amd64.
 
 # ==============================================================================
-# Backend: cross-compiled to a static musl binary with cargo-zigbuild
+# Backend: a static musl binary
 # ==============================================================================
-FROM --platform=$BUILDPLATFORM rust:${RUST_VERSION}-alpine AS rust-builder
-ARG TARGETARCH
+FROM rust:${RUST_VERSION}-alpine AS rust-builder
 
-RUN apk add --no-cache musl-dev zig \
-  && cargo install --locked cargo-zigbuild@0.25.0 \
-  && rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+RUN apk add --no-cache musl-dev
 
 WORKDIR /app
 
@@ -28,27 +23,21 @@ WORKDIR /app
 # The placeholder sources use none of them, so this step alone allows Cargo's
 # unused_dependencies lint; the real Cargo.toml is copied back below.
 COPY ./backend/Cargo.toml ./backend/Cargo.lock ./
-RUN case "$TARGETARCH" in \
-      amd64) echo x86_64-unknown-linux-musl ;; \
-      arm64) echo aarch64-unknown-linux-musl ;; \
-      *) echo "unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
-    esac > /target \
-  && printf '\n[lints.cargo]\nunused_dependencies = "allow"\n' >> Cargo.toml \
+RUN printf '\n[lints.cargo]\nunused_dependencies = "allow"\n' >> Cargo.toml \
   && mkdir src && echo "fn main() {}" > src/main.rs && touch src/lib.rs \
-  && cargo zigbuild --locked --release --target "$(cat /target)" \
+  && cargo build --locked --release \
   && rm -rf src
 
 COPY ./backend/Cargo.toml ./
 COPY ./backend/src ./src
 RUN touch src/main.rs src/lib.rs \
-  && cargo zigbuild --locked --release --target "$(cat /target)" \
-  && cp "target/$(cat /target)/release/backend" /backend
+  && cargo build --locked --release \
+  && cp target/release/backend /backend
 
 # ==============================================================================
-# Frontend: built on the build host, with the target's native modules
+# Frontend
 # ==============================================================================
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS node-builder
-ARG TARGETARCH
+FROM node:${NODE_VERSION}-alpine AS node-builder
 
 WORKDIR /app
 
@@ -58,20 +47,6 @@ RUN npm ci --no-audit --no-fund
 COPY ./frontend ./
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
-
-# The standalone output carries sharp's native binaries for the build host.
-# Replace them with the target platform's.
-RUN case "$TARGETARCH" in \
-      amd64) cpu=x64 ;; \
-      arm64) cpu=arm64 ;; \
-      *) echo "unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
-    esac \
-  && version="$(node -p "require('./node_modules/sharp/package.json').version")" \
-  && mkdir /tmp/sharp && cd /tmp/sharp \
-  && npm init -y >/dev/null \
-  && npm install --no-audit --no-fund --os=linux --libc=musl --cpu="$cpu" "sharp@$version" \
-  && rm -rf /app/.next/standalone/node_modules/@img \
-  && cp -r node_modules/@img /app/.next/standalone/node_modules/@img
 
 # ==============================================================================
 # Runtime
