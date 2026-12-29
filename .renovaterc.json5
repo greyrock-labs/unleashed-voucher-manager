@@ -3,7 +3,7 @@
   extends: ["local>greyrock-labs/renovate-config"],
   // A release waits three days before its pull request opens, so a bad or
   // half-published one is noticed first. Fixes for Dependabot alerts don't
-  // wait, but those cover only npm, Cargo and actions: Node and Rust always do.
+  // wait, but those cover only npm and Cargo: Node, Rust and actions always do.
   minimumReleaseAge: "3 days",
   // Keep package-lock.json in step with package.json and refresh it weekly. A
   // refresh has no release timestamp, so a release age would hold it forever;
@@ -107,12 +107,14 @@
       matchManagers: ["mise"],
       groupName: "mise tools",
       schedule: ["before 6am on monday"],
+      updateNotScheduled: false,
     },
     {
       description: "mise releases almost daily and never ships in the image, so its updates arrive together once a week",
       matchPackageNames: ["jdx/mise", "jdx/mise-action"],
       groupName: "mise",
       schedule: ["before 6am on monday"],
+      updateNotScheduled: false,
     },
     {
       description: "arbitre tags its releases with a v prefix that mise versions don't have",

@@ -76,8 +76,8 @@ jobs:
           # The build context (see .dockerignore), the build arguments (the tool
           # versions in .mise) and this workflow.
           affects image '^(backend/|frontend/|scripts/|\.mise/|Dockerfile$|\.dockerignore$|\.github/workflows/ci\.yaml$)'
-          # Every file that names a dependency GitHub knows advisories for.
-          affects deps '(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$|^\.github/workflows/'
+          # Only npm and Cargo: GitHub's comparison leaves out newly added actions.
+          affects deps '(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$'
 
   actionlint:
     name: actionlint
@@ -119,8 +119,8 @@ jobs:
       - name: Check formatting
         run: mise run oxfmt-check
 
-  # Fails when a pull request adds a dependency with a known vulnerability. It
-  # needs the repository's dependency graph.
+  # Fails when a pull request adds an npm package or a crate with a known
+  # vulnerability. It needs the repository's dependency graph.
   dependency-review:
     name: dependency-review
     needs: changes

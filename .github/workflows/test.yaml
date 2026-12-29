@@ -60,8 +60,9 @@ jobs:
       - name: Test
         run: mise run test
 
+      # Its dependency, the install, already ran above.
       - name: Build frontend
-        run: mise run frontend-build
+        run: mise run --skip-deps frontend-build
 
       - name: Test release scripts
         run: mise run release-scripts-test

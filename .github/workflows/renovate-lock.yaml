@@ -39,6 +39,7 @@ jobs:
         with:
           version: 2026.12.21 # renovate: depName=jdx/mise
           install: false
+          cache_save: false
 
       - name: Regenerate the lock file
         run: mise lock
