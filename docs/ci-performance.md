@@ -68,7 +68,7 @@ restoring caches.
 
 | Cache                                           | Written by                     | Read by                             |
 | ----------------------------------------------- | ------------------------------ | ----------------------------------- |
-| mise tools (`mise-action`)                      | each job's post step           | every job that installs tools       |
+| mise tools (`mise-action`)                      | jobs on `main`                 | every job that installs tools       |
 | Rust build (`rust-cache`, key `backend-checks`) | pushes to `main` (CI workflow) | pull requests, the release test job |
 | Actions cache, scope `image-amd64`              | pushes to `main` (CI workflow) | pull requests, the release build    |
 | Actions cache, scope `image-release`            | release builds, both platforms | the next release build              |

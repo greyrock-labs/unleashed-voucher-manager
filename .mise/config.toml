@@ -22,6 +22,9 @@ run = "cargo build --locked"
 [tasks.frontend-install]
 description = "Install frontend dependencies from the lockfile"
 dir = "frontend"
+# npm writes the output file last, so an install newer than both sources is current.
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
 run = "npm ci --no-audit --no-fund"
 
 [tasks.frontend-build]

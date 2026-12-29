@@ -167,14 +167,16 @@ The controller serves real guests, so:
   ruleset on `main` requires, beside `Kritika / Review`. It fails when a job
   before it failed or was cancelled, and counts a skipped one as passed. The
   `changes` job decides what a pull request needs: `test` runs for `backend/`,
-  `frontend/`, `scripts/`, `.mise/`, `.github/scripts/`, `cliff.toml` and
-  `ci.yaml`; `image` for `backend/`, `frontend/`, `scripts/`, `.mise/`, the
+  `frontend/`, `scripts/`, `.mise/`, `.github/scripts/`, `cliff.toml`,
+  `ci.yaml` and `test.yaml`; `image` for `backend/`, `frontend/`, `scripts/`, `.mise/`, the
   Dockerfile, `.dockerignore` and `ci.yaml`. Pushes to `main` always run both.
   `dependency-review` runs on pull requests that change a Cargo or npm manifest, a
   lock file or a workflow, and fails on a new dependency with a known
-  vulnerability of moderate severity or higher. A
-  workflow-level path filter would leave the required check pending, so do not
-  use one.
+  vulnerability of moderate severity or higher. A workflow-level path filter would
+  leave the required check pending, so do not use one.
+- The `test` job's steps live in `.github/workflows/test.yaml`, which the CI and
+  Publish release workflows both call. Pull requests restore the tool and Rust
+  caches but never save them.
 
 Versions come from conventional commits (git-cliff, `cliff.toml`; before the
 first tag, the first release is its `initial_tag`, `v1.0.0`):

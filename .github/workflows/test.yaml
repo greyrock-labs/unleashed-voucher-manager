@@ -1,0 +1,67 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Test
+
+# The tests that CI runs on a change and Publish release runs on the release
+# commit, kept in one place so they cannot drift apart.
+on:
+  workflow_call:
+    inputs:
+      save-rust-cache:
+        description: Save the Rust build for later runs
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A caller's env doesn't reach this workflow. See ci.yaml for why mise must not
+# install tools by itself.
+env:
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+  MISE_NO_HOOKS: "1"
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.21 # renovate: depName=jdx/mise
+          install_args: rust node git-cliff oxfmt
+          # Only main saves tools: a pull request's copy is of no use to others.
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+
+      # Rust compiles every dependency from scratch otherwise, twice (clippy and
+      # the tests). Everyone restores the cache; the caller decides who saves it.
+      - name: Cache the Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: backend
+          shared-key: backend-checks
+          save-if: ${{ inputs.save-rust-cache }}
+
+      - name: Install frontend dependencies
+        run: mise run frontend-install
+
+      - name: Check Rust formatting
+        run: mise run fmt-check
+
+      - name: Lint
+        run: mise run lint
+
+      - name: Test
+        run: mise run test
+
+      - name: Build frontend
+        run: mise run frontend-build
+
+      - name: Test release scripts
+        run: mise run release-scripts-test
