@@ -2,7 +2,8 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["local>greyrock-labs/renovate-config"],
   // A release waits three days before its pull request opens, so a bad or
-  // half-published one is noticed first. Security fixes don't wait.
+  // half-published one is noticed first. Fixes for Dependabot alerts don't
+  // wait, but those cover only npm, Cargo and actions: Node and Rust always do.
   minimumReleaseAge: "3 days",
   // Keep package-lock.json in step with package.json and refresh it weekly. A
   // refresh has no release timestamp, so a release age would hold it forever;

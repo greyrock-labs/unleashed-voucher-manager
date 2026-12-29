@@ -8,13 +8,13 @@ update this file when a change moves them.
 
 ### Pull requests (CI workflow, warm caches)
 
-| Job          | Time      | Notes                                              |
-| ------------ | --------- | -------------------------------------------------- |
-| `test`       | 51s       | Install tools is the largest step (13s), see below |
-| `image`      | 22s       | Layers come from the cache                         |
-| `actionlint` | 11s - 14s |                                                    |
-| `oxfmt`      | 8s - 16s  |                                                    |
-| `changes`    | 5s        | Runs before `test` and `image`                     |
+| Job          | Time      | Notes                                               |
+| ------------ | --------- | --------------------------------------------------- |
+| `test`       | 51s       | Install tools is the largest step (13s), see below  |
+| `image`      | 22s       | Layers come from the cache                          |
+| `actionlint` | 11s - 14s |                                                     |
+| `oxfmt`      | 8s - 16s  |                                                     |
+| `changes`    | 5s        | Runs before `test`, `image` and `dependency-review` |
 
 `test` steps over a second, with the Rust build cache restored:
 

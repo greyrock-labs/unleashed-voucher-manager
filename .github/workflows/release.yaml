@@ -29,7 +29,7 @@ permissions:
 # Each job installs only the tools it uses, and mise must not install the rest
 # behind its back (mise run installs missing tools, and the postinstall hook
 # runs lefthook): a tool that fails to install then fails only the jobs that
-# need it. oxfmt is an npm package, so it needs node installed with it.
+# need it.
 env:
   MISE_TASK_RUN_AUTO_INSTALL: "false"
   MISE_NO_HOOKS: "1"

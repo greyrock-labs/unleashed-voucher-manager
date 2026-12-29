@@ -292,6 +292,7 @@ Manager role cannot delete. The README explains how to create one.
 - **`.github/workflows/ci.yaml`** on pull requests and pushes to `main`, ending
   in the required check `Build Success`:
   - actionlint and oxfmt check;
+  - a review of changed dependencies for known vulnerabilities;
   - backend: `cargo fmt --check`, `cargo clippy -- -D warnings`,
     `cargo test --locked`;
   - frontend: `npm ci`, `tsc --noEmit`, `npm test` (`node --test` over

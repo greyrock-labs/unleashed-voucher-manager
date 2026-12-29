@@ -201,11 +201,14 @@ Rust and Node toolchains are `fix(deps)`, which releases a patch. Everything
 else is `chore` and never carries `!`.
 
 A release waits three days before Renovate opens its pull request. Two kinds of
-update don't wait: security fixes, which need Dependabot alerts to be on, and the
-weekly lock file refresh, whose releases Renovate cannot date. mise, its action
+update don't wait: fixes for Dependabot alerts, which must be on, and the weekly
+lock file refresh, whose releases Renovate cannot date. Dependabot doesn't cover
+the Node and Rust toolchains, so their security releases wait too; tick the box
+on the Renovate Dashboard to get one sooner. mise, its action
 and the mise tools other than Rust and Node update once a week, on Monday. An
-update that stays pending on the Renovate Dashboard for longer has no release
-timestamp: set `minimumReleaseAgeBehaviour: "timestamp-optional"` for that
+update that stays pending on the Renovate Dashboard for longer either had its
+Docker tag pushed again, which restarts the wait, or has no release timestamp. For
+a missing timestamp, set `minimumReleaseAgeBehaviour: "timestamp-optional"` for that
 package only.
 
 The scripts behind this live in `.github/scripts/`, and
