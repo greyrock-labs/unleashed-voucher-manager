@@ -36,6 +36,7 @@ jobs:
     outputs:
       test: ${{ steps.changes.outputs.test }}
       image: ${{ steps.changes.outputs.image }}
+      deps: ${{ steps.changes.outputs.deps }}
     steps:
       # A pull request is checked out as its merge commit, whose first parent is
       # the base branch.
@@ -51,8 +52,12 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            echo "test=true" >> "$GITHUB_OUTPUT"
-            echo "image=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "test=true"
+              echo "image=true"
+              # The review compares a pull request with its base.
+              echo "deps=false"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed="$(git diff --name-only HEAD^1 HEAD)"
@@ -71,6 +76,8 @@ jobs:
           # The build context (see .dockerignore), the build arguments (the tool
           # versions in .mise) and this workflow.
           affects image '^(backend/|frontend/|scripts/|\.mise/|Dockerfile$|\.dockerignore$|\.github/workflows/ci\.yaml$)'
+          # Every file that names a dependency GitHub knows advisories for.
+          affects deps '(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$|^\.github/workflows/'
 
   actionlint:
     name: actionlint
@@ -107,6 +114,25 @@ jobs:
 
       - name: Check formatting
         run: mise run oxfmt-check
+
+  # Fails when a pull request adds a dependency with a known vulnerability. It
+  # needs the repository's dependency graph.
+  dependency-review:
+    name: dependency-review
+    needs: changes
+    if: needs.changes.outputs.deps == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review the changed dependencies
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          license-check: false
 
   test:
     name: test
@@ -200,6 +226,7 @@ jobs:
       - changes
       - actionlint
       - oxfmt
+      - dependency-review
       - test
       - image
     runs-on: ubuntu-latest

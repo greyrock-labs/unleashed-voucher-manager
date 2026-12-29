@@ -169,7 +169,10 @@ The controller serves real guests, so:
   `changes` job decides what a pull request needs: `test` runs for `backend/`,
   `frontend/`, `scripts/`, `.mise/`, `.github/scripts/`, `cliff.toml` and
   `ci.yaml`; `image` for `backend/`, `frontend/`, `scripts/`, `.mise/`, the
-  Dockerfile, `.dockerignore` and `ci.yaml`. Pushes to `main` always run both. A
+  Dockerfile, `.dockerignore` and `ci.yaml`. Pushes to `main` always run both.
+  `dependency-review` runs on pull requests that change a Cargo or npm manifest, a
+  lock file or a workflow, and fails on a new dependency with a known
+  vulnerability of moderate severity or higher. A
   workflow-level path filter would leave the required check pending, so do not
   use one.
 
