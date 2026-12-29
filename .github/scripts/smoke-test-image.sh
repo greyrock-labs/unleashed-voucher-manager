@@ -36,11 +36,12 @@ until address="$(docker port "$container" 3000 2>/dev/null)"; do
 done
 address="${address%%$'\n'*}"
 
-# The first page waits for the frontend to start. A redirect is not a page.
+# The first page waits for the frontend to start. A redirect or a
+# page that stops halfway does not count.
 for path in / /welcome; do
-  until [[ "$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}' "http://$address$path")" == 200 ]]; do
+  until status="$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}' "http://$address$path")" && [[ "$status" == 200 ]]; do
     kill -0 "$run" 2>/dev/null || fail "the container exited"
-    ((SECONDS < deadline)) || fail "$path did not answer with 200"
+    ((SECONDS < deadline)) || fail "$path did not load with status 200"
     sleep 1
   done
   echo "ok: $path answers"
