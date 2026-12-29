@@ -74,8 +74,8 @@ jobs:
           # scripts and their config, and the workflows that run them.
           affects test '^(backend/|frontend/|scripts/|\.mise/|\.github/scripts/|cliff\.toml$|\.github/workflows/(ci|test)\.yaml$)'
           # The build context (see .dockerignore), the build arguments (the tool
-          # versions in .mise) and this workflow.
-          affects image '^(backend/|frontend/|scripts/|\.mise/|Dockerfile$|\.dockerignore$|\.github/workflows/ci\.yaml$)'
+          # versions in .mise), the smoke test and this workflow.
+          affects image '^(backend/|frontend/|scripts/|\.mise/|Dockerfile$|\.dockerignore$|\.github/scripts/smoke-test-image\.sh$|\.github/workflows/ci\.yaml$)'
           # Only npm and Cargo: GitHub's comparison leaves out newly added actions.
           affects deps '(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$'
 
@@ -174,7 +174,10 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          # Loaded into Docker for the smoke test, and never pushed.
           push: false
+          load: true
+          tags: smoke-test
           platforms: linux/amd64
           # Nothing is pushed, so there is nothing to attest.
           provenance: false
@@ -186,6 +189,9 @@ jobs:
           build-args: |
             RUST_VERSION=${{ steps.versions.outputs.rust }}
             NODE_VERSION=${{ steps.versions.outputs.node }}
+
+      - name: Start the image and check it
+        run: .github/scripts/smoke-test-image.sh smoke-test
 
   # The one check of this workflow that the ruleset on main requires. A skipped
   # job counts as passed.

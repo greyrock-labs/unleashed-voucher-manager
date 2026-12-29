@@ -14,14 +14,7 @@
   // Renovate's branches; without this Renovate would treat them as edited and
   // stop updating them.
   gitIgnoredAuthors: ["374824591+greyrock-release[bot]@users.noreply.github.com"],
-  // cargo-zigbuild is installed in the Dockerfile's build stage.
   customManagers: [
-    {
-      customType: "regex",
-      managerFilePatterns: ["/^Dockerfile$/"],
-      matchStrings: ["cargo install --locked (?<depName>cargo-zigbuild)@(?<currentValue>[0-9.]+)"],
-      datasourceTemplate: "crate",
-    },
     // The workflows pin the mise release that installs the toolchain, so a new
     // mise release reaches CI only through a pull request. mise tags its
     // releases with a v prefix.

@@ -110,6 +110,26 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # The same build as the CI workflow's, so its layers come from the cache
+      # that main keeps. The build that is pushed reuses them.
+      - name: Build the image for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: smoke-test
+          platforms: linux/amd64
+          provenance: false
+          cache-from: type=gha,scope=image-amd64
+          build-args: |
+            RUST_VERSION=${{ steps.versions.outputs.rust }}
+            NODE_VERSION=${{ steps.versions.outputs.node }}
+
+      # Nothing is published unless the image starts.
+      - name: Start the image and check it
+        run: .github/scripts/smoke-test-image.sh smoke-test
+
       - name: Log in to GHCR
         if: needs.check.outputs.publish == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -149,20 +169,12 @@ jobs:
         with:
           context: .
           push: ${{ needs.check.outputs.publish == 'true' }}
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
           sbom: true
           provenance: false
-          # Reuse the layers the CI workflow cached on main (the amd64 build) and
-          # the ones the previous release cached (both platforms, including the
-          # arm64 stages nothing else builds). A failed upload never fails the
-          # release.
-          cache-from: |
-            type=gha,scope=image-amd64
-            type=gha,scope=image-release
-          cache-to: type=gha,scope=image-release,mode=max,ignore-error=true
           build-args: |
             RUST_VERSION=${{ steps.versions.outputs.rust }}
             NODE_VERSION=${{ steps.versions.outputs.node }}

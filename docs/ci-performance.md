@@ -32,23 +32,30 @@ AGENTS.md), so its checks take seconds.
 
 ### Image build
 
-| Case                                         | `Build image` step |
-| -------------------------------------------- | ------------------ |
-| Every layer cached                           | 3s                 |
-| Nothing cached, on `main`, writing the cache | 8m01s              |
+| Case                                  | Build step |
+| ------------------------------------- | ---------- |
+| Every layer cached                    | 3s         |
+| Nothing cached, not writing the cache | 2m42s      |
 
-Most of the uncached build is compiling cargo-zigbuild, the dependencies and the
-app. The release profile (`lto = "fat"`, `codegen-units = 1`, `opt-level = "z"`)
-makes compiling the app slow whenever the backend source changes.
+Starting the image and checking it takes 6s. A push to `main` with nothing cached
+also uploads the layers, which takes longer.
+
+Most of the uncached build is compiling the dependencies and the app. The
+release profile (`lto = "fat"`, `codegen-units = 1`, `opt-level = "z"`) makes
+compiling the app slow whenever the backend source changes.
 
 ### Publish release
 
-| Run                                                    | Total  | `test` | `image` |
-| ------------------------------------------------------ | ------ | ------ | ------- |
-| Dry run, no image layer cached (writes both platforms) | 10m57s | 46s    | 9m47s   |
+| Run                                                              | Total  | `test` | `image` |
+| ---------------------------------------------------------------- | ------ | ------ | ------- |
+| Dry run, no image layer cached                                   | 4m44s  | 46s    | 3m30s   |
+| The same, for two platforms cross-compiled and writing the cache | 10m57s | 46s    | 9m47s   |
 
-The next run reads those layers, so its image build should be much faster. A real
-release adds publishing, signing and the release notes to a dry run. The CI
+The image is built once: the build that is pushed takes 7s, because it reuses every
+layer of the one that was tested.
+
+A real release adds publishing, signing and the release notes to a dry run. It
+reads the layers that pushes to `main` cached and writes none itself. The CI
 workflow builds the same image for the release commit in parallel; that costs
 runner time but not release time.
 
@@ -59,7 +66,6 @@ runner time but not release time.
 | `cargo clippy --locked --all-targets -- -D warnings` | 16s  | 1s   |
 | `cargo test --locked`                                | 24s  | 3s   |
 | `npm ci` + `tsc` + `npm test` + `npm run build`      | 11s  |      |
-| `cargo install cargo-zigbuild`                       | 17s  |      |
 
 The tests themselves are small. Most of a CI job is installing tools and
 restoring caches.
@@ -71,7 +77,6 @@ restoring caches.
 | mise tools (`mise-action`)                      | jobs on `main`                 | every job that installs tools       |
 | Rust build (`rust-cache`, key `backend-checks`) | pushes to `main` (CI workflow) | pull requests, the release test job |
 | Actions cache, scope `image-amd64`              | pushes to `main` (CI workflow) | pull requests, the release build    |
-| Actions cache, scope `image-release`            | release builds, both platforms | the next release build              |
 
 They share the 10 GB GitHub gives a repository, which drops the ones used least
 recently. A failed cache lookup or upload never fails a build; it only makes it
@@ -83,10 +88,8 @@ slower.
   has a timestamp on every line.
 - Job duration from a log: the difference between its first and last timestamp.
 - `Publish release` can be run by hand with `dry_run` (on any branch). It runs the
-  tests and the multi-arch build for the top version of `CHANGELOG.md`, even if
-  it is already released, and publishes, signs and tags nothing. Run it twice to
-  see the cache: the first run writes `image-release`, the second should show the
-  arm64 stages as `CACHED`.
+  tests, the image build and the smoke test for the top version of `CHANGELOG.md`,
+  even if it is already released, and publishes, signs and tags nothing.
 
 ## Check after the next release
 
@@ -94,12 +97,11 @@ slower.
 2. In its `test` job, `Cache the Rust build` should restore a cache (not "No
    cache found"), and `Lint` and `Test` should take about 3s and 9s.
 3. In its `image` job, count the `CACHED` layers and look at any step over 10s.
-   The arm64 Rust stages should be cached unless `Cargo.lock` changed.
+   The build for the smoke test should be cached, because `main` built the same
+   layers; the build that is pushed should be cached in any case.
 4. The publishing steps are the only part a dry run does not exercise: check the
    tags (`X.Y.Z` and `latest` only), the cosign signature, the `vX.Y.Z` tag and
    the release notes.
-5. If a dependency update went in, expect the dependency layers to rebuild once
-   per platform and the next release to be fast again.
 
 ## Ideas measured and not done
 
@@ -114,8 +116,5 @@ slower.
 - **A faster release profile for pull request builds.** Would cut the 35s - 60s
   app compile on backend changes; it also means the tested binary differs from the
   shipped one.
-- **Build arm64 on every push to `main`** so the cache holds it. Adds
-  about 2 minutes to each push and is not needed now that releases keep their own
-  cache.
 - **Share or replace the release scripts**, which are also copied into a sibling repository.
   Not a speed issue; it is duplicated maintenance.
