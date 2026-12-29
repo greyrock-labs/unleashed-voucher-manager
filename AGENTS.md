@@ -86,10 +86,11 @@ The controller serves real guests, so:
   this file, the repository or a measurement, and say what you chose.
 - When the owner approved the change, merge its pull request once CI passes and
   report the merge; do not ask again. Ask before merging only when the PR goes
-  beyond what was approved, CI or review flags a problem, the change could
-  publish an image or break a deployment, or the PR is a release or a Renovate
-  update the owner did not request. Never merge past a failing or pending
-  check, and never use a force or admin merge.
+  beyond what was approved, CI or review flags a problem, small improvements
+  from the review are still open (below), the change could publish an image or
+  break a deployment, or the PR is a release or a Renovate update the owner did
+  not request. Never merge past a failing or pending check, and never use a
+  force or admin merge.
 - Kritika reviews every pull request except releases and those that change only
   `docs/`. Answer all findings in one ordinary comment that does not mention the
   bot, because every reply in a thread starts another model run. Then resolve
@@ -105,11 +106,25 @@ The controller serves real guests, so:
   goal only when a part has to be live before the next, or when a risky change
   should be easy to undo by itself. The `docs/` split below is the exception to
   all of this.
-- Push once: finish the change, docs included, and test it before opening the
-  pull request. After a review, push at most once more, with all fixes together,
-  and only for real problems; minor points are answered in the comment or go into
-  the next related pull request. Amend and force-push your own unmerged branch
-  rather than adding fixup commits.
+- Finish the change before the first push, docs included, and test it before
+  opening the pull request. Amend and force-push your own unmerged branch rather
+  than adding fixup commits.
+- Kritika reviews agents' code because it is a different model, so a real
+  finding gets fixed and reviewed again before the merge. A finding is real if
+  leaving it would make something wrong: behavior, security, or a doc that is no
+  longer true. A fix only in `docs/` follows the `docs/` rule below. Anything
+  else is minor, such as a small improvement, and never justifies another run by
+  itself. If a push is happening anyway, include it. If not, ask the owner
+  before merging, with all the small improvements in one question: make them
+  now, in one push, or decline them in the comment with the reason. Nothing is
+  left for a later PR. A finding that is wrong or does not apply is neither real
+  nor minor: decline it in the comment with the reason, without asking.
+- Before pushing a fix, check the whole diff for the same kind of problem, and
+  put all fixes in one push. If the next review finds the same problem again, or
+  a new one caused by the fix, stop pushing and work out why. If the cause is
+  not clear, or the fix means changing the approach, bring it to the owner with
+  the PR left open. If the next review also or only finds a new, real problem
+  unrelated to the fix, check with the owner before pushing again.
 - While something is still being worked out, keep it on a branch: no pull
   request yet, and no merging small pieces along the way.
 - Small `docs/` edits that a change makes necessary stay in its pull request.
