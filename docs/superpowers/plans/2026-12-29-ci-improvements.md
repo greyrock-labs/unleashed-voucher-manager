@@ -194,7 +194,7 @@ The script starts the image detached on a random loopback port with `UNLEASHED_U
 
 1. `GET /` answers 200.
 2. `GET /welcome` answers 200.
-3. The log says `Retrying the connection`, and `docker top` still lists `./backend`.
+3. The log says `Retrying the connection` twice, and `docker top` still lists `./backend`.
 4. In `/app/frontend`, `node -e 'require("sharp")'` exits 0.
 
 It does not use the health check: the backend listens only once it reaches a controller.

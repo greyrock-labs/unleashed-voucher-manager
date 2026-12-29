@@ -14,8 +14,8 @@ The app runs on a read-write admin role. Unleashed's Guest Pass Manager role
 can list and create passes but cannot delete them, which would rule out half
 of UVM's features. The design goal is parity with UVM, not a subset.
 
-Success is a published `v1.0.0` image, for `linux/amd64`, that
-passes the live check below and runs in a real deployment.
+Success is a published `linux/amd64` image that passes the live check below and
+runs in a real deployment.
 
 ### Non-goals
 

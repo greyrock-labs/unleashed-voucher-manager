@@ -70,13 +70,14 @@ the `node` user (uid 1000) and listens on port 3000.
 ### Images
 
 Images are published for `linux/amd64`. On another platform, build one from this
-repository with `mise run docker-build` and set `image:` in the Compose file to
-`unleashed-voucher-manager`. Images are tagged with the exact version (for
-example `1.0.0`) and `latest`. Version tags never change once published, so pin
-one, ideally with its digest, and let Renovate propose updates. Version numbers
-follow semver: a patch release only fixes things or updates dependencies, a
-minor release adds features, and a major release may need configuration changes.
-Release notes are on the GitHub releases page.
+repository with `mise run docker-build` and set `image:
+unleashed-voucher-manager` and `pull_policy: never` in the Compose file. Images
+are tagged with the exact version (for example `1.0.0`) and `latest`. Version
+tags never change once published, so pin one, ideally with its digest, and let
+Renovate propose updates. Version numbers follow semver: a patch release only
+fixes things or updates dependencies, a minor release adds features, and a major
+release may need configuration changes. Release notes are on the GitHub releases
+page.
 
 Images are signed with cosign. To verify one:
 

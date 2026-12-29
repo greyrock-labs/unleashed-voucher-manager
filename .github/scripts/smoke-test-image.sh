@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # smoke-test-image.sh <image> starts the image and checks that it works as far
-# as it can without a controller: both pages answer, the backend survives a
-# failed connection and sharp loads. The image's own health check can't pass here, because the backend
+# as it can without a controller: both pages answer, the backend keeps
+# retrying a failed connection and sharp loads. The image's own health check can't pass here, because the backend
 # listens only once it has reached a controller. Prints the container's log and
 # exits 1 on a failure.
 set -euo pipefail
@@ -36,25 +36,25 @@ until address="$(docker port "$container" 3000 2>/dev/null)"; do
 done
 address="${address%%$'\n'*}"
 
-# The first page waits for the frontend to start.
+# The first page waits for the frontend to start. A redirect is not a page.
 for path in / /welcome; do
-  until curl --fail --silent --max-time 5 --output /dev/null "http://$address$path"; do
+  until [[ "$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}' "http://$address$path")" == 200 ]]; do
     kill -0 "$run" 2>/dev/null || fail "the container exited"
-    ((SECONDS < deadline)) || fail "$path did not answer"
+    ((SECONDS < deadline)) || fail "$path did not answer with 200"
     sleep 1
   done
   echo "ok: $path answers"
 done
 
-# The backend has used its HTTP client once it says that it will retry.
-until grep -qF "Retrying the connection" "$log"; do
-  ((SECONDS < deadline)) || fail "the backend did not try to connect"
+# It logs this after each failed attempt, so the second line proves a retry.
+until (($(grep -cF "Retrying the connection" "$log") >= 2)); do
+  ((SECONDS < deadline)) || fail "the backend did not retry the connection"
   sleep 1
 done
 
 # The container stays up on the frontend alone, so look for the backend itself.
 docker top "$container" | grep -qF ./backend || fail "the backend is not running"
-echo "ok: the backend survives a failed connection"
+echo "ok: the backend retries a failed connection"
 
-docker exec --workdir /app/frontend "$container" node -e 'require("sharp")' || fail "sharp does not load"
+timeout 10 docker exec --workdir /app/frontend "$container" node -e 'require("sharp")' || fail "sharp does not load"
 echo "ok: sharp loads"

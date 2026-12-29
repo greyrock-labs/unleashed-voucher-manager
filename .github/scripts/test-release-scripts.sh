@@ -108,11 +108,12 @@ notes="$("$release" notes)"
 new_repo
 commit "feat!: drop z
 
-BREAKING CHANGE: z is gone. Use y instead."
+BREAKING CHANGE: z is gone.
+## [y] replaces it."
 commit "feat!: drop w"
 "$here/update-changelog.sh" v2.0.0
 notes="$("$release" notes)"
-[[ "$notes" == *"- Drop z (**breaking:** z is gone. Use y instead.)"* ]] || fail "notes: breaking footer missing in '$notes'"
+[[ "$notes" == *"- Drop z (**breaking:** z is gone. ## [y] replaces it.)"* ]] || fail "notes: breaking footer missing in '$notes'"
 [[ "$notes" == *"- Drop w" ]] || fail "notes: want a breaking change without a footer unchanged, got '$notes'"
 
 new_repo

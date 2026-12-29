@@ -46,9 +46,10 @@ compiling the app slow whenever the backend source changes.
 
 ### Publish release
 
-| Run                            | Total | `test` | `image` |
-| ------------------------------ | ----- | ------ | ------- |
-| Dry run, no image layer cached | 4m44s | 46s    | 3m30s   |
+| Run                                                              | Total  | `test` | `image` |
+| ---------------------------------------------------------------- | ------ | ------ | ------- |
+| Dry run, no image layer cached                                   | 4m44s  | 46s    | 3m30s   |
+| The same, for two platforms cross-compiled and writing the cache | 10m57s | 46s    | 9m47s   |
 
 The image is built once: the build that is pushed takes 7s, because it reuses every
 layer of the one that was tested.

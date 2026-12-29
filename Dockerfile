@@ -8,7 +8,8 @@
 ARG RUST_VERSION
 ARG NODE_VERSION
 
-# Every stage builds for the platform of the host. Releases publish linux/amd64.
+# Every stage builds for the target platform, which is the host's unless a build
+# asks for another. Releases publish linux/amd64.
 
 # ==============================================================================
 # Backend: a static musl binary

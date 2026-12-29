@@ -17,7 +17,7 @@ Maintenance release with no user-facing changes.
 ### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
 - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}\
-{% if commit.breaking and commit.breaking_description != commit.message %} (**breaking:** {{ commit.breaking_description }}){% endif %}\
+{% if commit.breaking and commit.breaking_description != commit.message %} (**breaking:** {{ commit.breaking_description | split(pat="\n") | join(sep=" ") }}){% endif %}\
 {% endfor %}
 {% endfor %}\n
 """
