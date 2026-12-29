@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0] - 2026-12-29
+
+### Features
+
+- Publish images for linux/amd64 only (#13) (**breaking:** images are no longer published for linux/arm64. Build from source on an arm64 host instead.)
+
+### Bug Fixes
+
+- **deps:** Update tool rust (1.100.1 ➔ 1.101.0) (#6)
+- **deps:** Update Rust crate reqwest (0.13.5 ➔ 0.13.6) (#11)
+
 ## [1.0.8] - 2026-12-28
 
 ### Bug Fixes
