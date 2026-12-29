@@ -14,8 +14,8 @@ The app runs on a read-write admin role. Unleashed's Guest Pass Manager role
 can list and create passes but cannot delete them, which would rule out half
 of UVM's features. The design goal is parity with UVM, not a subset.
 
-Success is a published `v1.0.0` image, for `linux/amd64` and `linux/arm64`,
-that passes the live check below and runs in a real deployment.
+Success is a published `v1.0.0` image, for `linux/amd64`, that
+passes the live check below and runs in a real deployment.
 
 ### Non-goals
 
@@ -297,7 +297,7 @@ Manager role cannot delete. The README explains how to create one.
     `cargo test --locked`;
   - frontend: `npm ci`, `tsc --noEmit`, `npm test` (`node --test` over
     `src/**/*.test.ts`), `npm run build`;
-  - an amd64 image build without push.
+  - an amd64 image build without push, and a smoke test that starts it.
 - **`.github/workflows/release-pr.yaml`** ("Prepare release") on pushes to
   `main`: when releasable conventional commits have landed since the last
   version tag, a bot keeps one `chore(release): vX.Y.Z` pull request open on
@@ -305,8 +305,8 @@ Manager role cannot delete. The README explains how to create one.
   only human release decision.
 - **`.github/workflows/release.yaml`** ("Publish release") when that merge
   changes `CHANGELOG.md` on `main`, or by hand to retry: runs the same tests
-  and publishes nothing if they fail, then builds `linux/amd64` and
-  `linux/arm64`, pushes exactly `X.Y.Z` and `latest` to
+  and publishes nothing if they fail, then builds `linux/amd64`,
+  starts the image and checks it, pushes exactly `X.Y.Z` and `latest` to
   `ghcr.io/greyrock-labs/unleashed-voucher-manager`, signs the digest with
   cosign (key-based; `cosign.pub` is committed), and publishes a GitHub
   release, which tags the commit. Pushes to `main` publish no images, and no
@@ -324,15 +324,11 @@ Manager role cannot delete. The README explains how to create one.
 
 - **One source of versions:** the Dockerfile's `RUST_VERSION` and `NODE_VERSION`
   build arguments have no defaults; CI and `mise run docker-build` pass the
-  versions from `.mise/config.toml`. Renovate tracks `cargo-zigbuild` in the
-  Dockerfile with a regex manager.
-- **Multi-arch without emulation:** the runner has no QEMU. The Rust and
-  Node build stages run on the build platform; Rust cross-compiles for the
-  target with `cargo-zigbuild` to a static musl binary. Stages for the target
-  platform contain no `RUN` steps (only `COPY`), so the runtime image starts
-  from a base that already has Node and the tools the scripts need. The
-  frontend's standalone output must not depend on platform-specific native
-  modules at runtime, or must ship the target platform's build of them.
+  versions from `.mise/config.toml`.
+- **Native build:** every Dockerfile stage builds for the platform of the host,
+  so there is no cross-compiling and no emulation. The backend is a static musl
+  binary. Only `linux/amd64` is published and tested; other platforms build from
+  source.
 - **Releases:** versions come from conventional commits (`cliff.toml`):
   breaking changes release a major, `feat` a minor, `fix`, `perf` and
   `fix(deps)` a patch, everything else nothing. The first release is `v1.0.0`.
@@ -375,13 +371,12 @@ this spec or `AGENTS.md` where it affects them.
   text or logs.
 - **Frontend:** typecheck and build, plus `node --test` unit tests for pure
   helpers such as boolean parsing and the character checks.
-- **Live check** before each release candidate and for changes to how the
-  app talks to the controller: run the image locally (the arm64 build on an
-  arm64 host) against the controller; create single, batch and custom-key
-  passes, list, search, delete selected, print, and drive `/welcome` and
-  `/kiosk`. Check the light and dark header and the print card by eye.
-  Clean up everything created. Never test wrong credentials against a real
-  controller, and never touch passes the check did not create.
+- **Live check** before each release candidate and for changes to how the app
+  talks to the controller: run the image locally against the controller; create
+  single, batch and custom-key passes, list, search, delete selected, print, and
+  drive `/welcome` and `/kiosk`. Check the light and dark header and the print
+  card by eye. Clean up everything created. Never test wrong credentials against
+  a real controller, and never touch passes the check did not create.
 - CI never talks to a controller.
 
 ## Deployment requirements
@@ -408,6 +403,6 @@ this spec or `AGENTS.md` where it affects them.
 
 - Module boundaries inside `backend/src/unleashed/` and test file layout.
 - The runtime base image and how the entrypoint scripts and non-root user
-  are set up without `RUN` in target-platform stages.
+  are set up.
 - Exact mise task names, beyond matching the list above.
 - README wording and structure.

@@ -10,8 +10,7 @@ vouchers on a kiosk page. It is a port of
 behaviour are in `docs/superpowers/specs/2026-11-20-unleashed-voucher-manager-design.md`;
 read it before changing how the app talks to the controller.
 
-Image: `ghcr.io/greyrock-labs/unleashed-voucher-manager` (`linux/amd64`,
-`linux/arm64`).
+Image: `ghcr.io/greyrock-labs/unleashed-voucher-manager` (`linux/amd64` only).
 
 ## Layout
 
@@ -28,7 +27,7 @@ backend/                     Axum (Rust); the only part that talks to the contro
   tests/fixtures/            real controller responses, sanitised
 frontend/                    Next.js; src/proxy.ts forwards /rust-api/* and applies GUEST_SUBNETWORK
 scripts/                     entrypoint, process wrapper and healthcheck for the container
-Dockerfile                   amd64 and arm64 without emulation (cargo-zigbuild, sharp swap)
+Dockerfile                   builds for the host's platform; releases publish linux/amd64
 ```
 
 ## Tooling
@@ -147,20 +146,22 @@ The controller serves real guests, so:
   `release-ready.sh` makes the decision and has tests.
 - `.github/workflows/release.yaml` ("Publish release") runs only when
   `CHANGELOG.md` changes on `main`, or by hand to retry a failed release (with
-  `dry_run` it tests and builds the top version, even one already released,
-  and publishes, signs and tags nothing). It
-  sees an untagged version at the top of `CHANGELOG.md`, runs the tests, builds
-  `linux/amd64,linux/arm64`, pushes exactly `X.Y.Z` and `latest` to
+  `dry_run` it tests and builds the top version, even one already released, and
+  publishes, signs and tags nothing). It sees an untagged version at the top of
+  `CHANGELOG.md`, runs the tests, builds `linux/amd64`, starts that image and
+  checks it, pushes exactly `X.Y.Z` and `latest` to
   `ghcr.io/greyrock-labs/unleashed-voucher-manager`, signs the digest with
   cosign, and publishes the notes as a GitHub release, which tags the commit
   `vX.Y.Z`. Every step can be re-run safely.
 - Pushes to `main` publish no images. There are no `:main`, `:sha-*` or `X.Y`
   tags; ask before adding any tag that moves.
 - Image builds keep their layers in GitHub's Actions cache. Only pushes to `main`
-  write the scope `image-amd64`; pull requests only read it. The release build
-  reads it too and keeps its own scope `image-release` (both platforms, so the
-  arm64 stages are built once, not on every release). A failed cache upload
-  never fails the build.
+  write the scope `image-amd64`; pull requests and the release build only read
+  it. A failed cache upload never fails the build.
+- `.github/scripts/smoke-test-image.sh <image>` starts an image and checks both
+  pages, the backend process and sharp. CI runs it on every image it builds, and
+  Publish release before it pushes. It cannot use the health check, which needs a
+  controller.
 - `docs/ci-performance.md` holds the measured CI timings, how to measure them
   and what to check after a release. Update it when a change moves them.
 - `Build Success`, the last job of `.github/workflows/ci.yaml`, is the check the
@@ -169,7 +170,7 @@ The controller serves real guests, so:
   `changes` job decides what a pull request needs: `test` runs for `backend/`,
   `frontend/`, `scripts/`, `.mise/`, `.github/scripts/`, `cliff.toml`,
   `ci.yaml` and `test.yaml`; `image` for `backend/`, `frontend/`, `scripts/`, `.mise/`, the
-  Dockerfile, `.dockerignore` and `ci.yaml`. Pushes to `main` always run both.
+  Dockerfile, `.dockerignore`, the smoke test and `ci.yaml`. Pushes to `main` always run both.
   `dependency-review` runs on pull requests that change a Cargo or npm manifest or
   lock file, and fails on a new package with a known vulnerability of moderate
   severity or higher. It doesn't cover actions: GitHub's comparison can miss new
