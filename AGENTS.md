@@ -104,12 +104,20 @@ The controller serves real guests, so:
   that Kritika reviews uses up a limited plan. Follow-ups the owner asks for go
   into the same one while it is open. Unrelated goals get their own. Split one
   goal only when a part has to be live before the next, or when a risky change
-  should be easy to undo by itself.
+  should be easy to undo by itself. The `docs/` split below is the exception to
+  all of this.
 - Push once: finish the change, docs included, and test it before opening the
   pull request. After a review, push at most once more, with all fixes together,
   and only for real problems; minor points are answered in the comment or go into
   the next related pull request. Amend and force-push your own unmerged branch
   rather than adding fixup commits.
+- While something is still being worked out, keep it on a branch: no pull
+  request yet, and no merging small pieces along the way.
+- Small `docs/` edits that a change makes necessary stay in its pull request.
+  Larger `docs/` work (new pages, rewrites, plans) and `docs/` fixes found after
+  the pull request is open get their own one that changes only `docs/`, which
+  Kritika skips. If the open one needs another push anyway, late `docs/` fixes go
+  into that push.
 - Before pushing, `git status` must be clean: local checks read the working
   tree and pass even when a new file was never committed.
 - Renovate automerges its own pull requests once the checks pass, so agents do
@@ -207,7 +215,8 @@ merges starts workflows, which the automatic token's work does not.
 ## Documentation rules
 
 - Each change updates the README, the spec or this file where it affects
-  them, ideally in the same commit.
+  them, ideally in the same commit. Larger `docs/` work is split off as
+  "Workflow and releases" says.
 - Describe this repository only: no internal hostnames, addresses, SSIDs,
   usernames or credential store names, and no history of earlier attempts.
   Use `example.com` and `192.0.2.x` in examples.
