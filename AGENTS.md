@@ -92,46 +92,36 @@ The controller serves real guests, so:
   not request. Never merge past a failing or pending check, and never use a
   force or admin merge.
 - Kritika reviews every pull request except releases and those that change only
-  `docs/`. Answer all findings in one ordinary comment that does not mention the
-  bot, because every reply in a thread starts another model run. Then resolve
-  only the threads that are fixed or do not apply: resolving one dismisses its
-  finding. Ask for a new review with the comment `@greyrock-kritika review` only
-  on a Renovate pull request that the check blocks; on others it passes anyway.
+  `docs/`. Ask for a new review with the comment `@greyrock-kritika review`
+  only on a Renovate pull request that the check blocks; on others it passes
+  anyway.
 - `gh pr` doesn't work in cloud sessions. Use the API there:
   - open: `gh api repos/greyrock-labs/unleashed-voucher-manager/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`
   - merge: `gh api -X PUT repos/greyrock-labs/unleashed-voucher-manager/pulls/<n>/merge -f merge_method=squash`
-- One pull request per goal, not per step: every pull request and every push
-  that Kritika reviews uses up a limited plan. Follow-ups the owner asks for go
-  into the same one while it is open. Unrelated goals get their own. Split one
-  goal only when a part has to be live before the next, or when a risky change
-  should be easy to undo by itself. The `docs/` split below is the exception to
-  all of this.
-- Finish the change before the first push, docs included, and test it before
-  opening the pull request. Amend and force-push your own unmerged branch rather
-  than adding fixup commits.
-- Kritika reviews agents' code because it is a different model, so a real
-  finding gets fixed and reviewed again before the merge. A finding is real if
-  leaving it would make something wrong: behavior, security, or a doc that is no
-  longer true. A fix only in `docs/` follows the `docs/` rule below. Anything
-  else is minor, such as a small improvement, and never justifies another run by
-  itself. If a push is happening anyway, include it. If not, ask the owner
-  before merging, with all the small improvements in one question: make them
-  now, in one push, or decline them in the comment with the reason. Nothing is
-  left for a later PR. A finding that is wrong or does not apply is neither real
-  nor minor: decline it in the comment with the reason, without asking.
-- Before pushing a fix, check the whole diff for the same kind of problem, and
-  put all fixes in one push. If the next review finds the same problem again, or
-  a new one caused by the fix, stop pushing and work out why. If the cause is
-  not clear, or the fix means changing the approach, bring it to the owner with
-  the PR left open. If the next review also or only finds a new, real problem
-  unrelated to the fix, check with the owner before pushing again.
-- While something is still being worked out, keep it on a branch: no pull
-  request yet, and no merging small pieces along the way.
-- Small `docs/` edits that a change makes necessary stay in its pull request.
-  Larger `docs/` work (new pages, rewrites, plans) and `docs/` fixes found after
-  the pull request is open get their own one that changes only `docs/`, which
-  Kritika skips. If the open one needs another push anyway, late `docs/` fixes go
-  into that push.
+- One pull request per goal; follow-ups the owner asks for go into it while it
+  is open. Split only when one part has to be live first, or a risky change
+  should be easy to undo. Finish, test and review the whole diff on a branch,
+  docs included, before opening it: every push that Kritika reviews counts
+  against a limited plan. Amend your own unmerged branch and push it with
+  `--force-with-lease`.
+- A finding is real if leaving it would make behavior, security or a doc wrong.
+  Check the whole diff for the same problem, fix all real ones in one push, and
+  let the review run again before merging. A fix only in `docs/` follows the
+  `docs/` rule below. Anything else is minor: include it if a push is happening
+  anyway, otherwise ask the owner before merging whether to make it now or
+  decline it; never leave it for a later pull request. Decline a wrong one with
+  the reason.
+- If a problem comes back, or a fix causes a new one, stop pushing and work out
+  why. Bring it to the owner if the cause is unclear or the approach would
+  change. Also ask before pushing for a new, real problem that has nothing to
+  do with the fix.
+- Answer findings in one ordinary comment that does not mention the bot, never
+  in a thread: every reply there starts a model run. Then resolve only the
+  threads that are fixed or do not apply; resolving one dismisses its finding.
+- Small `docs/` edits stay in the change's pull request. Larger `docs/` work
+  gets its own pull request that changes only `docs/`, which Kritika skips. So
+  do `docs/` fixes found after the pull request is open, unless it needs
+  another push anyway.
 - Before pushing, `git status` must be clean: local checks read the working
   tree and pass even when a new file was never committed.
 - Renovate automerges its own pull requests once the checks pass, so agents do
