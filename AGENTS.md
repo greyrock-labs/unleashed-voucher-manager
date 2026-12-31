@@ -91,10 +91,10 @@ The controller serves real guests, so:
   break a deployment, or the PR is a release or a Renovate update the owner did
   not request. Never merge past a failing or pending check, and never use a
   force or admin merge.
-- Kritika reviews every pull request except releases and those that change only
-  `docs/`. Ask for a new review with the comment `@greyrock-kritika review`
-  only on a Renovate pull request that the check blocks; on others it passes
-  anyway.
+- Kritika reviews every pull request except releases, and `docs/` like
+  everything else. Ask for a new review with the comment
+  `@greyrock-kritika review` only on a Renovate pull request that the check
+  blocks; on others it passes anyway.
 - `gh pr` doesn't work in cloud sessions. Use the API there:
   - open: `gh api repos/greyrock-labs/unleashed-voucher-manager/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`
   - merge: `gh api -X PUT repos/greyrock-labs/unleashed-voucher-manager/pulls/<n>/merge -f merge_method=squash`
@@ -106,11 +106,10 @@ The controller serves real guests, so:
   `--force-with-lease`.
 - A finding is real if leaving it would make behavior, security or a doc wrong.
   Check the whole diff for the same problem, fix all real ones in one push, and
-  let the review run again before merging. A fix only in `docs/` follows the
-  `docs/` rule below. Anything else is minor: include it if a push is happening
-  anyway, otherwise ask the owner before merging whether to make it now or
-  decline it; never leave it for a later pull request. Decline a wrong one with
-  the reason.
+  let the review run again before merging. Anything else is minor: include it if
+  a push is happening anyway, otherwise ask the owner before merging whether to
+  make it now or decline it; never leave it for a later pull request. Decline a
+  wrong one with the reason.
 - If a problem comes back, or a fix causes a new one, stop pushing and work out
   why. Bring it to the owner if the cause is unclear or the approach would
   change. Also ask before pushing for a new, real problem that has nothing to
@@ -118,10 +117,9 @@ The controller serves real guests, so:
 - Answer findings in one ordinary comment that does not mention the bot, never
   in a thread: every reply there starts a model run. Then resolve only the
   threads that are fixed or do not apply; resolving one dismisses its finding.
-- Small `docs/` edits stay in the change's pull request. Larger `docs/` work
-  gets its own pull request that changes only `docs/`, which Kritika skips. So
-  do `docs/` fixes found after the pull request is open, unless it needs
-  another push anyway.
+- `docs/` changes go in the pull request of the change they belong to, whatever
+  their size, including fixes found after it is open. Splitting them off saves
+  no review.
 - Before pushing, `git status` must be clean: local checks read the working
   tree and pass even when a new file was never committed.
 - Renovate automerges its own pull requests once the checks pass, so agents do
@@ -240,8 +238,7 @@ merges starts workflows, which the automatic token's work does not.
 ## Documentation rules
 
 - Each change updates the README, the spec or this file where it affects
-  them, ideally in the same commit. Larger `docs/` work is split off as
-  "Workflow and releases" says.
+  them, ideally in the same commit.
 - Describe this repository only: no internal hostnames, addresses, SSIDs,
   usernames or credential store names, and no history of earlier attempts.
   Use `example.com` and `192.0.2.x` in examples.
